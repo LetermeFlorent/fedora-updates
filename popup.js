@@ -11,6 +11,7 @@ import {FEDORA, FLATPAK} from './backend.js';
 import {badgeText, isKernel, plural, versionText} from './text.js';
 
 export const ICON = 'software-update-available-symbolic';
+export const askReboot = () => Gio.Subprocess.new(['gnome-session-quit', '--reboot'], Gio.SubprocessFlags.NONE);
 const GEAR = 'emblem-system-symbolic';
 const MAX_ROWS = 80;
 const INTERVALS = [1, 6, 12, 24];
@@ -259,7 +260,7 @@ export class UpdatesPopup {
         const button = new St.Button({label: 'Redémarrer', style_class: 'maj-pill', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
         button.connect('clicked', () => {
             this.close();
-            Gio.Subprocess.new(['gnome-session-quit', '--reboot'], Gio.SubprocessFlags.NONE);
+            askReboot();
         });
         this._reboot.add_child(button);
         return this._reboot;

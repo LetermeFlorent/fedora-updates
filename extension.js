@@ -8,7 +8,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Cancelled, FEDORA, FLATPAK, SOURCE_KEYS, checkFedora, checkFlatpak, install, rebootHint} from './backend.js';
 import {UpdatesIndicator} from './indicator.js';
-import {ICON} from './popup.js';
+import {ICON, askReboot} from './popup.js';
 import {hasNew, installSteps, plural, updateKeys} from './text.js';
 
 const FIRST_CHECK_S = 180;
@@ -241,9 +241,10 @@ export default class UpdatesExtension extends Extension {
         this._render();
         await this.check({keepFailure: true});
         if (ok && this._state) {
-            this._notify('Mises à jour installées', this._state.reboot.required
+            const reboot = this._state.reboot.required;
+            this._notify('Mises à jour installées', reboot
                 ? 'Redémarrez l\'ordinateur pour terminer.'
-                : 'Pas besoin de redémarrer.');
+                : 'Pas besoin de redémarrer.', reboot);
         }
     }
 
@@ -271,7 +272,7 @@ export default class UpdatesExtension extends Extension {
         this._settings.set_strv('notified-updates', keys);
     }
 
-    _notify(title, body) {
+    _notify(title, body, reboot = false) {
         if (!this._source) {
             this._source = new MessageTray.Source({title: 'Mises à jour', iconName: ICON});
             this._source.connect('destroy', () => {
@@ -281,6 +282,8 @@ export default class UpdatesExtension extends Extension {
         }
         const notification = new MessageTray.Notification({source: this._source, title, body});
         notification.connect('activated', () => this._indicator?.openPopup());
+        if (reboot)
+            notification.addAction('Redémarrer', askReboot);
         this._source.addNotification(notification);
     }
 }
