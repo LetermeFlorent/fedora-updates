@@ -282,7 +282,7 @@ export class UpdatesIndicator {
         const ext = this._ext;
         const {install} = ext.state;
         const count = ext.count;
-        this._icon.visible = (count > 0 || Boolean(install)) && !Main.sessionMode.isLocked;
+        this._icon.visible = !Main.sessionMode.isLocked;
         this._count.text = badgeText(count);
         this._count.visible = this._icon.visible && count > 0 && ext.settings.get_boolean('show-update-count');
         this._toggle.sync();
