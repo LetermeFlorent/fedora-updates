@@ -24,9 +24,9 @@ export class UpdatesIndicator {
 
         this._button = this._buildButton();
         const row = quickSettings._system?._systemItem?.child;
-        const spacer = quickSettings._system?._systemItem?._desktopSpacer;
-        if (row && spacer?.get_parent() === row)
-            row.insert_child_below(this._button, spacer);
+        const first = row?.get_children().find(c => c.has_style_class_name?.('icon-button'));
+        if (first)
+            row.insert_child_below(this._button, first);
         else if (row)
             row.add_child(this._button);
 
