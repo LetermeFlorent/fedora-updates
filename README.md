@@ -15,7 +15,7 @@ The interface is in English, with a French translation used on French desktops.
 ## Install
 
 ```sh
-git clone https://github.com/LetermeFlorent/mises-a-jour.git \
+git clone https://github.com/LetermeFlorent/fedora-updates.git \
   ~/.local/share/gnome-shell/extensions/mises-a-jour@letermeflorent.github.io
 gnome-extensions enable mises-a-jour@letermeflorent.github.io
 ```

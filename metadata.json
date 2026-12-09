@@ -6,6 +6,6 @@
   "session-modes": ["user", "unlock-dialog"],
   "gettext-domain": "mises-a-jour",
   "settings-schema": "org.letermeflorent.mises-a-jour",
-  "url": "https://github.com/LetermeFlorent/mises-a-jour",
-  "version-name": "4.7"
+  "url": "https://github.com/LetermeFlorent/fedora-updates",
+  "version-name": "4.8"
 }
