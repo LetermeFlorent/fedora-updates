@@ -21,6 +21,25 @@ const SWITCHES = [
     ['show-update-count', 'Nombre à côté de l\'icône'],
 ];
 
+const EASE = Clutter.AnimationMode.EASE_OUT_QUAD;
+
+function reveal(actor, delay = 0) {
+    actor.remove_all_transitions();
+    actor.opacity = 0;
+    actor.translation_y = 14;
+    actor.ease({opacity: 255, translation_y: 0, delay, duration: 260, mode: EASE});
+}
+
+function swap(from, to) {
+    from.remove_all_transitions();
+    from.ease({opacity: 0, duration: 120, mode: EASE, onComplete: () => {
+        from.hide();
+        from.opacity = 255;
+        to.show();
+        reveal(to);
+    }});
+}
+
 const label = (text, style_class, params = {}) => new St.Label({text, style_class, ...params});
 const icon = (icon_name, style_class) => new St.Icon({icon_name, style_class, y_align: Clutter.ActorAlign.CENTER});
 const vbox = (style_class, params = {}) => new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class, ...params});
@@ -36,7 +55,7 @@ function iconButton(icon_name, accessible_name, onClick) {
 }
 
 function updateRow(iconName, title, subtitle, tag) {
-    const row = new St.BoxLayout({style_class: 'maj-row'});
+    const row = new St.BoxLayout({style_class: 'maj-row', track_hover: true, reactive: true});
     row.add_child(icon(iconName, 'maj-row-icon'));
     const text = vbox(null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
     text.add_child(label(title, 'maj-row-title'));
@@ -116,11 +135,7 @@ export class UpdatesPopup {
 
     _buildHero() {
         const hero = new St.BoxLayout({style_class: 'maj-hero'});
-        this._badge = new St.Bin({style_class: 'maj-badge', y_align: Clutter.ActorAlign.START});
-        this._badgeIcon = new St.Icon({style_class: 'maj-badge-icon'});
-        this._badge.child = this._badgeIcon;
-        hero.add_child(this._badge);
-
+        this._heroBox = hero;
         const body = vbox('maj-hero-body', {x_expand: true});
         this._title = label('', 'maj-title');
         this._title.clutter_text.line_wrap = true;
@@ -194,13 +209,16 @@ export class UpdatesPopup {
     }
 
     _toggleSettings() {
-        this._settingsBox.visible = this._gear.checked;
-        this._scroll.visible = !this._gear.checked;
+        if (this._gear.checked)
+            swap(this._scroll, this._settingsBox);
+        else
+            swap(this._settingsBox, this._scroll);
     }
 
-    _hero({tone, icon: iconName, title, subtitle, chips = []}) {
-        this._badge.style_class = `maj-badge maj-tone-${tone}`;
-        this._badgeIcon.icon_name = iconName;
+    _hero({tone, title, subtitle, chips = []}) {
+        this._title.style_class = `maj-title maj-tone-${tone}`;
+        if (this._title.text !== title && this._dialog.state === ModalDialog.State.OPENED)
+            reveal(this._title);
         this._title.text = title;
         this._subtitle.text = subtitle;
         this._subtitle.visible = Boolean(subtitle);
@@ -228,8 +246,27 @@ export class UpdatesPopup {
 
     open() {
         this._gear.checked = false;
-        this._toggleSettings();
+        this._settingsBox.hide();
+        this._scroll.show();
         this._dialog.open();
+        [this._heroBox, this._reboot, this._scroll].forEach((actor, i) => reveal(actor, 80 + i * 70));
+        this._sectionsRows().forEach((row, i) => reveal(row, 220 + i * 25));
+    }
+
+    _sectionsRows() {
+        return Object.values(this._sections).flatMap(s => s.actor.visible ? s._rows.get_children() : []).slice(0, 12);
+    }
+
+    _spin(on) {
+        const iconActor = this._refresh.child;
+        if (on === this._spinning || !iconActor)
+            return;
+        this._spinning = on;
+        iconActor.set_pivot_point(0.5, 0.5);
+        iconActor.remove_all_transitions();
+        iconActor.rotation_angle_z = 0;
+        if (on)
+            iconActor.ease({rotation_angle_z: 360, duration: 900, repeatCount: -1, mode: Clutter.AnimationMode.LINEAR});
     }
 
     close() {
@@ -245,17 +282,18 @@ export class UpdatesPopup {
         let primary = null;
 
         this._refresh.reactive = !checking && !install;
-        this._refresh.opacity = this._refresh.reactive ? 255 : 110;
+        this._refresh.opacity = this._refresh.reactive ? 255 : 160;
+        this._spin(checking);
 
         if (install) {
-            this._hero({tone: 'accent', icon: 'folder-download-symbolic',
+            this._hero({tone: 'accent',
                 title: install.steps > 1 ? `Installation ${install.step + 1} sur ${install.steps}` : 'Installation des mises à jour…',
                 subtitle: install.label});
         } else if (checking) {
-            this._hero({tone: 'neutral', icon: 'view-refresh-symbolic', title: 'Recherche des mises à jour…',
+            this._hero({tone: 'neutral', title: 'Recherche des mises à jour…',
                 subtitle: 'Dépôts Fedora et Flathub'});
         } else if (failure) {
-            this._hero({tone: 'error', icon: 'dialog-warning-symbolic', title: 'Échec de la mise à jour', subtitle: failure});
+            this._hero({tone: 'error', title: 'Échec de la mise à jour', subtitle: failure});
             primary = count ? 'Réessayer' : null;
         } else if (count) {
             const chips = [];
@@ -265,15 +303,15 @@ export class UpdatesPopup {
                 chips.push(chip(`Flatpak ${flatpak.length}`));
             if (fedora.some(p => KERNEL.test(p.name)))
                 chips.push(chip('Noyau', true));
-            this._hero({tone: 'accent', icon: ICON, title: plural(count, 'mise à jour disponible', 'mises à jour disponibles'),
+            this._hero({tone: 'accent', title: plural(count, 'mise à jour disponible', 'mises à jour disponibles'),
                 subtitle: checked, chips});
             primary = 'Tout mettre à jour';
         } else if (errorCount) {
-            this._hero({tone: 'error', icon: 'dialog-warning-symbolic', title: 'Vérification incomplète',
+            this._hero({tone: 'error', title: 'Vérification incomplète',
                 subtitle: `${checked}. Détail ci-dessous.`});
             primary = 'Réessayer';
         } else {
-            this._hero({tone: 'success', icon: 'object-select-symbolic', title: 'Votre système est à jour', subtitle: checked});
+            this._hero({tone: 'success', title: 'Votre système est à jour', subtitle: checked});
         }
         this._buttons(primary);
         this._bar.visible = this._line.visible = Boolean(install);

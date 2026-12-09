@@ -17,35 +17,12 @@
   spacing: 16px;
 }
 
-.maj-badge {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  transition-duration: 250ms;
-}
-
-.maj-badge-icon {
-  icon-size: 26px;
-}
-
-.maj-tone-accent {
-  background-color: -st-accent-color;
-  color: -st-accent-fg-color;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
 .maj-tone-success {
-  background-color: #26a269;
-  color: #ffffff;
+  color: #57e389;
 }
 
 .maj-tone-error {
-  background-color: #c01c28;
-  color: #ffffff;
-}
-
-.maj-tone-neutral {
-  background-color: rgba(255, 255, 255, 0.10);
+  color: #ff7b63;
 }
 
 .maj-hero-body {
@@ -222,4 +199,26 @@
 .maj-qs-button.maj-qs-busy {
   background-color: -st-accent-color;
   color: -st-accent-fg-color;
+}
+
+.maj-qs-button,
+.maj-setting,
+.maj-segment,
+.maj-pill,
+.maj-chip,
+.maj-reboot,
+.maj-dialog .modal-dialog-button {
+  transition-duration: 200ms;
+}
+
+.maj-row {
+  border-radius: 10px;
+  transition-duration: 150ms;
+}
+
+.maj-row:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+.maj-row {
+  margin: 0 4px;
 }

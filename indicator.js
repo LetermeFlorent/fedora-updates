@@ -52,7 +52,12 @@ export class UpdatesIndicator {
         const ext = this._ext;
         const count = ext.count;
         const busy = count > 0 || Boolean(ext.state.install);
-        this._icon.visible = !Main.sessionMode.isLocked;
+        const show = busy && !Main.sessionMode.isLocked;
+        if (show && !this._icon.visible) {
+            this.actor.opacity = 0;
+            this.actor.ease({opacity: 255, duration: 300, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        }
+        this._icon.visible = show;
         this._count.text = badgeText(count);
         this._count.visible = this._icon.visible && count > 0 && ext.settings.get_boolean('show-update-count');
         this._button[busy ? 'add_style_class_name' : 'remove_style_class_name']('maj-qs-busy');
