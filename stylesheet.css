@@ -58,8 +58,10 @@
   color: -st-accent-fg-color;
 }
 
-.maj-icon-button {
-  padding: 9px;
+.maj-dialog .button.maj-icon-button {
+  padding: 10px;
+  min-width: 0;
+  min-height: 0;
   border-radius: 999px;
   transition-duration: 150ms;
 }
@@ -70,7 +72,7 @@
   -barlevel-height: 6px;
 }
 
-.maj-pill {
+.maj-dialog .button.maj-pill {
   padding: 7px 18px;
   border-radius: 999px;
 }
@@ -217,8 +219,8 @@
   transition-duration: 250ms;
 }
 
-.maj-gear:checked {
-  padding: 9px 14px 9px 11px;
+.maj-dialog .button.maj-gear:checked {
+  padding: 10px 14px 10px 11px;
 }
 
 .maj-gear-box {
