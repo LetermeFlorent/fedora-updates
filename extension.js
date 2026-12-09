@@ -1,4 +1,3 @@
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 
@@ -9,12 +8,10 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {Cancelled, FEDORA, FLATPAK, SOURCE_KEYS, checkFedora, checkFlatpak, install, rebootHint} from './backend.js';
 import {UpdatesIndicator} from './indicator.js';
 import {ICON, askReboot} from './popup.js';
+import {Scheduler} from './scheduler.js';
 import {hasNew, installSteps, plural, updateKeys} from './text.js';
 
-const FIRST_CHECK_S = 180;
-const AUTO_TICK_S = 60;
-const RESUME_CHECK_S = 20;
-const SECONDS_PER_HOUR = 3600;
+const FRESH_US = 5 * 60 * GLib.USEC_PER_SEC;
 
 export default class UpdatesExtension extends Extension {
     enable() {
@@ -26,38 +23,17 @@ export default class UpdatesExtension extends Extension {
             reboot: {required: false, packages: []},
         };
         this._generation = 0;
+        this._rebootDue = true;
         this._indicator = new UpdatesIndicator(this);
 
         this._settings.connectObject(
-            'changed::check-interval-hours', () => this._schedule(this._interval()),
             'changed::show-update-count', () => this._render(),
             `changed::${SOURCE_KEYS[FEDORA]}`, () => this._sourceChanged(),
             `changed::${SOURCE_KEYS[FLATPAK]}`, () => this._sourceChanged(),
             this);
         Main.sessionMode.connectObject('updated', () => this._render(), this);
         this._render();
-        this._schedule(FIRST_CHECK_S);
-        this._lastHour = GLib.DateTime.new_now_local().get_hour();
-        this._startAuto();
-        this._sleepId = Gio.DBus.system.signal_subscribe('org.freedesktop.login1', 'org.freedesktop.login1.Manager',
-            'PrepareForSleep', '/org/freedesktop/login1', null, Gio.DBusSignalFlags.NONE,
-            (_c, _s, _p, _i, _n, parameters) => {
-                if (!parameters.deepUnpack()[0])
-                    this._resumed();
-            });
-    }
-
-    _startAuto() {
-        if (this._autoId)
-            GLib.Source.remove(this._autoId);
-        this._autoId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, AUTO_TICK_S, () => this._autoTick());
-    }
-
-    _resumed() {
-        if (!this._state)
-            return;
-        this._startAuto();
-        this._schedule(RESUME_CHECK_S);
+        this._scheduler = new Scheduler(this);
     }
 
     _sourceChanged() {
@@ -69,16 +45,9 @@ export default class UpdatesExtension extends Extension {
 
     disable() {
         this._generation++;
-        if (this._timerId)
-            GLib.Source.remove(this._timerId);
-        this._timerId = 0;
-        if (this._autoId)
-            GLib.Source.remove(this._autoId);
-        this._autoId = 0;
+        this._scheduler.destroy();
+        this._scheduler = null;
         this._autoHour = null;
-        if (this._sleepId)
-            Gio.DBus.system.signal_unsubscribe(this._sleepId);
-        this._sleepId = 0;
         this._recheck = false;
         if (this._renderLater)
             global.compositor.get_laters().remove(this._renderLater);
@@ -105,38 +74,6 @@ export default class UpdatesExtension extends Extension {
         return this._state.fedora.length + this._state.flatpak.length;
     }
 
-    _interval() {
-        return this._settings.get_int('check-interval-hours') * SECONDS_PER_HOUR;
-    }
-
-    _schedule(seconds) {
-        if (this._timerId)
-            GLib.Source.remove(this._timerId);
-        this._timerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
-            this._timerId = 0;
-            this.check();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    _autoTick() {
-        const hour = GLib.DateTime.new_now_local().get_hour();
-        if (hour !== this._lastHour) {
-            this._lastHour = hour;
-            this._autoRun(hour).catch(e => console.error(e));
-        }
-        return GLib.SOURCE_CONTINUE;
-    }
-
-    async _autoRun(hour) {
-        if (!this._settings.get_boolean('auto-update') || !this._settings.get_value('auto-update-hours').deepUnpack().includes(hour))
-            return;
-        const generation = this._generation;
-        await this.check();
-        if (generation === this._generation)
-            await this.install(null, {auto: hour});
-    }
-
     get autoHour() {
         return this._autoHour ?? null;
     }
@@ -154,6 +91,13 @@ export default class UpdatesExtension extends Extension {
             });
         }
         return this._checking;
+    }
+
+    checkIfStale() {
+        const {checkedAt, errors} = this._state ?? {};
+        if (checkedAt && !Object.keys(errors).length && GLib.DateTime.new_now_local().difference(checkedAt) < FRESH_US)
+            return Promise.resolve();
+        return this.check();
     }
 
     async _checkLoop(keepFailure) {
@@ -180,22 +124,25 @@ export default class UpdatesExtension extends Extension {
                 return [];
             }
         };
+        const hint = this._rebootDue;
+        this._rebootDue = false;
         let result;
         try {
-            result = await Promise.all([run(FEDORA, checkFedora), run(FLATPAK, checkFlatpak), rebootHint()]);
+            result = await Promise.all([run(FEDORA, checkFedora), run(FLATPAK, checkFlatpak), hint ? rebootHint() : state.reboot]);
         } catch (e) {
             console.error(e);
+            this._rebootDue ||= hint;
         }
         if (generation !== this._generation)
             return;
-        const [fedora, flatpak, reboot] = result ?? [[], [], {required: false, packages: []}];
+        const [fedora, flatpak, reboot] = result ?? [[], [], state.reboot];
         Object.assign(state, {fedora, flatpak, errors, reboot, checking: false, checkedAt: GLib.DateTime.new_now_local()});
         if (!keepFailure && !Object.keys(errors).length)
             state.failure = null;
         for (const [key, message] of Object.entries(errors))
             console.warn(`[mises-a-jour] ${key} check failed: ${message}`);
         this._announce();
-        this._schedule(this._interval());
+        this._scheduler.later();
         this._render();
     }
 
@@ -238,6 +185,7 @@ export default class UpdatesExtension extends Extension {
         this._autoHour = null;
         this._indicator?.installEnded(cancelled);
         state.install = null;
+        this._rebootDue = true;
         this._render();
         await this.check({keepFailure: true});
         if (ok && this._state) {

@@ -107,7 +107,7 @@ export class UpdatesIndicator {
         Main.panel.closeQuickSettings();
         Main.overview.hide();
         this._popup.openSoon();
-        this._ext.check();
+        this._ext.checkIfStale();
     }
 
     sync() {
