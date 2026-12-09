@@ -22,7 +22,7 @@ export default class UpdatesExtension extends Extension {
         };
         this._generation = 0;
         this._indicator = new UpdatesIndicator(this);
-        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator, 2);
+        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator.actor, 2);
 
         this._settings.connectObject(
             'changed::check-interval-hours', () => this._schedule(this._interval()),

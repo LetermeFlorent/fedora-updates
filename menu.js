@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as BarLevel from 'resource:///org/gnome/shell/ui/barLevel.js';
@@ -83,12 +82,12 @@ class UpdateList {
     }
 }
 
-const UpdatesToggle = GObject.registerClass(
-class UpdatesToggle extends QuickSettings.QuickMenuToggle {
-    _init(ext) {
-        super._init({title: 'Mises à jour', iconName: ICON, toggleMode: false});
+class UpdatesToggle {
+    constructor(ext) {
+        this.actor = new QuickSettings.QuickMenuToggle({title: 'Mises à jour', iconName: ICON, toggleMode: false});
+        this.menu = this.actor.menu;
         this._ext = ext;
-        this.connect('clicked', () => this.menu.open());
+        this.actor.connect('clicked', () => this.menu.open());
         this.menu.setHeader(ICON, 'Mises à jour', GLib.get_os_info('PRETTY_NAME') ?? '');
 
         this._refresh = new St.Button({
@@ -204,8 +203,8 @@ class UpdatesToggle extends QuickSettings.QuickMenuToggle {
         const errorCount = Object.keys(errors).length;
         const checked = checkedAt ? `Vérifié à ${checkedAt.format('%H:%M')}` : 'Première vérification dans quelques minutes';
 
-        this.checked = count > 0 || Boolean(install);
-        this.subtitle = toggleSubtitle({checking, install, count, errors: errorCount});
+        this.actor.checked = count > 0 || Boolean(install);
+        this.actor.subtitle = toggleSubtitle({checking, install, count, errors: errorCount});
         this._refresh.reactive = !checking && !install;
         this._refresh.opacity = this._refresh.reactive ? 255 : 110;
 
@@ -249,24 +248,23 @@ class UpdatesToggle extends QuickSettings.QuickMenuToggle {
         this._lists[FEDORA].sync(fedora, errors[FEDORA] ?? null);
         this._lists[FLATPAK].sync(flatpak, errors[FLATPAK] ?? null);
     }
-});
+}
 
-export const UpdatesIndicator = GObject.registerClass(
-class UpdatesIndicator extends QuickSettings.SystemIndicator {
-    _init(ext) {
-        super._init();
+export class UpdatesIndicator {
+    constructor(ext) {
+        this.actor = new QuickSettings.SystemIndicator();
         this._ext = ext;
-        this.track_hover = true;
-        this._icon = this._addIndicator();
+        this.actor.track_hover = true;
+        this._icon = this.actor._addIndicator();
         this._icon.icon_name = ICON;
         this._count = label('', 'maj-panel-count', {y_align: Clutter.ActorAlign.CENTER});
-        this.add_child(this._count);
+        this.actor.add_child(this._count);
         this._toggle = new UpdatesToggle(ext);
-        this.quickSettingsItems.push(this._toggle);
+        this.actor.quickSettingsItems.push(this._toggle.actor);
 
         const quickSettings = Main.panel.statusArea.quickSettings;
         quickSettings.menu.connectObject('open-state-changed', (_m, open) => {
-            if (open && this.hover)
+            if (open && this.actor.hover)
                 this._openToggleMenu();
         }, this);
     }
@@ -292,8 +290,8 @@ class UpdatesIndicator extends QuickSettings.SystemIndicator {
 
     destroy() {
         Main.panel.statusArea.quickSettings.menu.disconnectObject(this);
-        this.quickSettingsItems.forEach(item => item.destroy());
+        this.actor.quickSettingsItems.forEach(item => item.destroy());
         this._toggle = null;
-        super.destroy();
+        this.actor.destroy();
     }
-});
+}
