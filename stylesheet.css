@@ -1,7 +1,7 @@
 .maj-panel-count {
   font-size: 0.8em;
   font-weight: bold;
-  margin-left: -5px;
+  margin-left: 0;
 }
 
 .maj-dialog {
@@ -262,4 +262,12 @@
 .maj-card-scroll {
   max-height: 300px;
   padding-right: 8px;
+}
+
+.panel-status-indicators-box.maj-indicator {
+  spacing: 1px;
+}
+
+.maj-indicator .system-status-icon {
+  margin-right: 0;
 }

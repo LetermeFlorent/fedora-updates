@@ -15,6 +15,7 @@ export class UpdatesIndicator {
 
         this.actor = new QuickSettings.SystemIndicator();
         this.actor.track_hover = true;
+        this.actor.add_style_class_name('maj-indicator');
         this._icon = this.actor._addIndicator();
         this._icon.icon_name = ICON;
         this._count = new St.Label({style_class: 'maj-panel-count', y_align: Clutter.ActorAlign.CENTER});
