@@ -146,6 +146,10 @@ class Section {
             return;
         this._items = items;
         this._error = error;
+        const key = error ?? `${items.length}:${JSON.stringify(items.slice(0, MAX_ROWS))}`;
+        if (key === this._key)
+            return;
+        this._key = key;
         this._rows.destroy_all_children();
         this._count.text = error ? 'erreur' : badgeText(items.length);
         if (error) {
@@ -390,14 +394,18 @@ export class UpdatesPopup {
         this._title.text = title;
         this._subtitle.text = subtitle;
         this._subtitle.visible = Boolean(subtitle);
-        const changed = chips.map(c => c.text).join() !== this._chips.get_children().map(c => c.text).join();
-        this._chips.destroy_all_children();
-        chips.forEach((c, i) => {
-            this._chips.add_child(c);
-            if (changed && this.isOpen)
-                reveal(c, 60 * i);
-        });
         this._chips.visible = chips.length > 0;
+        const key = JSON.stringify(chips);
+        if (key === this._chipsKey)
+            return;
+        this._chipsKey = key;
+        this._chips.destroy_all_children();
+        chips.forEach(([text, accent], i) => {
+            const actor = chip(text, accent);
+            this._chips.add_child(actor);
+            if (this.isOpen)
+                reveal(actor, 60 * i);
+        });
     }
 
     _buttons(primary) {
@@ -489,11 +497,11 @@ export class UpdatesPopup {
             const chips = [];
             const {kernel, system} = this._split(fedora);
             if (kernel.length)
-                chips.push(chip(`Noyau ${badgeText(kernel.length)}`, true));
+                chips.push([`Noyau ${badgeText(kernel.length)}`, true]);
             if (system.length)
-                chips.push(chip(`Fedora ${badgeText(system.length)}`));
+                chips.push([`Fedora ${badgeText(system.length)}`, false]);
             if (flatpak.length)
-                chips.push(chip(`Flatpak ${badgeText(flatpak.length)}`));
+                chips.push([`Flatpak ${badgeText(flatpak.length)}`, false]);
             this._hero({tone: 'accent', title: plural(count, 'mise à jour disponible', 'mises à jour disponibles'),
                 subtitle: checked, chips});
             primary = 'Tout mettre à jour';
@@ -530,12 +538,22 @@ export class UpdatesPopup {
             appearing.forEach(([key], i) => reveal(this._sections[key].actor, 80 * i));
     }
 
+    openSoon() {
+        if (this._openId)
+            return;
+        this._openId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._openId = 0;
+            this.open();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     destroy() {
+        if (this._openId)
+            GLib.Source.remove(this._openId);
+        this._openId = 0;
+        this._dialog.close();
         this._dialog.destroy();
         this._dialog = null;
     }
-}
-
-export function openSoon(popup) {
-    GLib.idle_add_once(GLib.PRIORITY_DEFAULT, () => popup.open());
 }

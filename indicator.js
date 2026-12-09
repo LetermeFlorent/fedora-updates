@@ -5,7 +5,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
-import {ICON, UpdatesPopup, openSoon} from './popup.js';
+import {ICON, UpdatesPopup} from './popup.js';
 import {badgeText} from './text.js';
 
 export class UpdatesIndicator {
@@ -63,11 +63,14 @@ export class UpdatesIndicator {
         const hour = this._ext.autoHour;
         if (hour === null || dialog === this._popup.actor)
             return;
-        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        this._noteIds ??= new Set();
+        const id = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._noteIds.delete(id);
             if (dialog.contentLayout && !dialog.contentLayout.get_first_child()?.has_style_class_name?.('maj-auth-note'))
                 this._addNote(dialog, hour);
             return GLib.SOURCE_REMOVE;
         });
+        this._noteIds.add(id);
     }
 
     _addNote(dialog, hour) {
@@ -84,8 +87,10 @@ export class UpdatesIndicator {
     }
 
     installLine() {
+        if (!this._hidden || Main.sessionMode.isLocked)
+            return;
         const dialogs = Main.layoutManager.modalDialogGroup.get_children();
-        if (this._hidden && !dialogs.some(d => d !== this._popup.actor && d.visible)) {
+        if (!dialogs.some(d => d !== this._popup.actor && d.visible)) {
             this._hidden = false;
             this._popup.open();
         }
@@ -93,7 +98,7 @@ export class UpdatesIndicator {
 
     installEnded(cancelled) {
         Main.layoutManager.modalDialogGroup.disconnectObject(this);
-        if (this._hidden && !cancelled)
+        if (this._hidden && !cancelled && !Main.sessionMode.isLocked)
             this._popup.open();
         this._hidden = false;
     }
@@ -101,7 +106,7 @@ export class UpdatesIndicator {
     openPopup() {
         Main.panel.closeQuickSettings();
         Main.overview.hide();
-        openSoon(this._popup);
+        this._popup.openSoon();
         this._ext.check();
     }
 
@@ -118,9 +123,9 @@ export class UpdatesIndicator {
             this.actor.ease({opacity: 255, duration: 300, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         }
         this._icon.visible = show;
-        this._count.text = badgeText(count);
-        this._count.visible = this._icon.visible && count > 0 && ext.settings.get_boolean('show-update-count');
         const text = badgeText(count);
+        this._count.text = text;
+        this._count.visible = show && count > 0 && ext.settings.get_boolean('show-update-count');
         if (count > 0 && (!this._badge.visible || text !== this._badge.text)) {
             this._badge.set_pivot_point(0.5, 0.5);
             this._badge.remove_all_transitions();
@@ -131,10 +136,16 @@ export class UpdatesIndicator {
         this._badge.text = text;
         this._badge.visible = count > 0;
         this._button.visible = !Main.sessionMode.isLocked;
+        if (Main.sessionMode.isLocked && this._popup.isOpen) {
+            this._popup.close();
+            this._hidden = false;
+        }
         this._popup.sync();
     }
 
     destroy() {
+        this._noteIds?.forEach(id => GLib.Source.remove(id));
+        this._noteIds = null;
         Main.layoutManager.modalDialogGroup.disconnectObject(this);
         Main.panel.statusArea.quickSettings.menu.disconnectObject(this);
         this._popup.destroy();
