@@ -2,6 +2,8 @@
 
 A GNOME Shell extension that checks for Fedora (`dnf5`) and Flatpak updates and installs them from a desktop popup, with no separate app.
 
+![Quick settings button and top bar count, update list, settings](docs/screenshot.png)
+
 - A round button in the top-right menu, next to Settings, always there. An icon with the count shows in the top bar only while updates are waiting. Clicking either one opens the popup.
 - The popup shows the number of updates, the list of Fedora packages and Flatpak apps with their old and new versions, and points out a new kernel.
 - "Update all" installs the Fedora packages (the password is asked by the usual GNOME dialog), then the system and user Flatpaks, with a progress bar.
@@ -13,6 +15,10 @@ The extension stays active on the lock screen so a running install can finish; t
 The interface is in English, with a French translation used on French desktops.
 
 ## Install
+
+From extensions.gnome.org: [Fedora Updates](https://extensions.gnome.org/extension/12224/mises-a-jour/). The page stays private until the first version passes review.
+
+From this repository:
 
 ```sh
 git clone https://github.com/LetermeFlorent/fedora-updates.git \
