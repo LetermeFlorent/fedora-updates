@@ -27,7 +27,7 @@
       <summary>Install updates automatically at the chosen hours</summary>
     </key>
     <key name="auto-update-hours" type="ai">
-      <default>[3, 4, 5]</default>
+      <default>[3, 4, 5, 12, 16, 21, 23]</default>
       <summary>Hours of the day when updates are installed automatically</summary>
     </key>
     <key name="auto-update-admin" type="b">
