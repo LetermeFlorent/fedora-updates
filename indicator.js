@@ -42,6 +42,35 @@ export class UpdatesIndicator {
         return button;
     }
 
+    installStarted(needsAuth) {
+        this._hidden = false;
+        Main.layoutManager.modalDialogGroup.connectObject('child-added', () => this._hideForAuth(), this);
+        if (needsAuth)
+            this._hideForAuth();
+    }
+
+    _hideForAuth() {
+        if (!this._popup.isOpen)
+            return;
+        this._popup.close();
+        this._hidden = true;
+    }
+
+    installLine() {
+        const dialogs = Main.layoutManager.modalDialogGroup.get_children();
+        if (this._hidden && !dialogs.some(d => d !== this._popup.actor && d.visible)) {
+            this._hidden = false;
+            this._popup.open();
+        }
+    }
+
+    installEnded(cancelled) {
+        Main.layoutManager.modalDialogGroup.disconnectObject(this);
+        if (this._hidden && !cancelled)
+            this._popup.open();
+        this._hidden = false;
+    }
+
     openPopup() {
         Main.panel.closeQuickSettings();
         Main.overview.hide();
@@ -66,6 +95,7 @@ export class UpdatesIndicator {
     }
 
     destroy() {
+        Main.layoutManager.modalDialogGroup.disconnectObject(this);
         Main.panel.statusArea.quickSettings.menu.disconnectObject(this);
         this._popup.destroy();
         this._button.destroy();

@@ -8,10 +8,11 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {FEDORA, FLATPAK} from './backend.js';
-import {plural, versionText} from './text.js';
+import {badgeText, plural, versionText} from './text.js';
 
 export const ICON = 'software-update-available-symbolic';
 const KERNEL = /^kernel(-|$)/;
+const GEAR = 'emblem-system-symbolic';
 const MAX_ROWS = 80;
 const INTERVALS = [1, 6, 12, 24];
 const SWITCHES = [
@@ -68,25 +69,33 @@ function updateRow(iconName, title, subtitle, tag) {
 }
 
 const rpmRow = p => updateRow(
-    KERNEL.test(p.name) ? 'computer-symbolic' : 'package-x-generic-symbolic',
-    p.name, versionText(p.old, p.version), KERNEL.test(p.name) ? 'Noyau' : null);
+    KERNEL.test(p.name) ? 'computer-symbolic' : 'package-x-generic-symbolic', p.name, versionText(p.old, p.version), null);
 
 const flatpakRow = a => updateRow(
     'application-x-addon-symbolic',
     a.name, `${versionText(a.old, a.version)} · ${a.id}`, a.installation === 'user' ? 'Utilisateur' : null);
 
 class Section {
-    constructor(title, iconName, rowFor) {
+    constructor(title, iconName, rowFor, onExpand) {
         this.actor = vbox('maj-section');
-        const head = new St.BoxLayout({style_class: 'maj-section-head'});
+        this._onExpand = onExpand;
+        const head = new St.BoxLayout({style_class: 'maj-section-head-box', x_expand: true});
         head.add_child(icon(iconName, 'maj-section-icon'));
         this._title = label(title, 'maj-section-title', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         head.add_child(this._title);
         this._count = chip('');
         head.add_child(this._count);
-        this.actor.add_child(head);
-        this._rows = vbox('maj-card');
-        this.actor.add_child(this._rows);
+        this._arrow = icon('pan-end-symbolic', 'maj-section-arrow');
+        this._arrow.set_pivot_point(0.5, 0.5);
+        head.add_child(this._arrow);
+        this._head = new St.Button({style_class: 'maj-section-head', child: head, can_focus: true, x_expand: true});
+        this._head.connect('clicked', () => this.expand(!this._card.visible));
+        this.actor.add_child(this._head);
+        this._rows = vbox(null, {x_expand: true});
+        this._card = new St.Bin({style_class: 'maj-card', x_expand: true});
+        this._card.child = new St.ScrollView({style_class: 'maj-card-scroll', x_expand: true, hscrollbar_policy: St.PolicyType.NEVER, child: this._rows});
+        this.actor.add_child(this._card);
+        this._card.hide();
         this._rowFor = rowFor;
         this._items = null;
         this._error = null;
@@ -99,7 +108,7 @@ class Section {
         this._items = items;
         this._error = error;
         this._rows.destroy_all_children();
-        this._count.text = error ? 'erreur' : `${items.length}`;
+        this._count.text = error ? 'erreur' : badgeText(items.length);
         if (error) {
             this._rows.add_child(updateRow('dialog-warning-symbolic', 'Vérification impossible', error, null));
             return;
@@ -108,6 +117,23 @@ class Section {
             this._rows.add_child(this._rowFor(entry));
         if (items.length > MAX_ROWS)
             this._rows.add_child(updateRow('view-more-symbolic', `Et ${plural(items.length - MAX_ROWS, 'autre', 'autres')}`, '', null));
+    }
+
+    expand(open, animate = true) {
+        this._head[open ? 'add_style_pseudo_class' : 'remove_style_pseudo_class']('checked');
+        this._arrow.remove_all_transitions();
+        const angle = open ? 90 : 0;
+        if (animate)
+            this._arrow.ease({rotation_angle_z: angle, duration: 200, mode: EASE});
+        else
+            this._arrow.rotation_angle_z = angle;
+        this._card.visible = open;
+        if (open)
+            this._onExpand?.(this);
+        if (open && animate) {
+            reveal(this._card);
+            this._rows.get_children().slice(0, 12).forEach((row, i) => reveal(row, 40 + i * 25));
+        }
     }
 }
 
@@ -119,13 +145,14 @@ export class UpdatesPopup {
         content.add_child(this._buildHero());
         content.add_child(this._buildReboot());
 
+        const only = open => Object.values(this._sections).forEach(s => s !== open && s.expand(false));
         this._sections = {
-            [FEDORA]: new Section('Système Fedora', 'system-software-install-symbolic', rpmRow),
-            [FLATPAK]: new Section('Applications Flatpak', 'application-x-addon-symbolic', flatpakRow),
+            kernel: new Section('Noyau Linux', 'computer-symbolic', rpmRow, only),
+            [FEDORA]: new Section('Système Fedora', 'system-software-install-symbolic', rpmRow, only),
+            [FLATPAK]: new Section('Applications Flatpak', 'application-x-addon-symbolic', flatpakRow, only),
         };
-        const lists = vbox('maj-lists');
-        Object.values(this._sections).forEach(s => lists.add_child(s.actor));
-        this._scroll = new St.ScrollView({style_class: 'maj-scroll', hscrollbar_policy: St.PolicyType.NEVER, child: lists});
+        this._scroll = vbox('maj-lists');
+        Object.values(this._sections).forEach(s => this._scroll.add_child(s.actor));
         content.add_child(this._scroll);
 
         this._settingsBox = this._buildSettings();
@@ -150,8 +177,15 @@ export class UpdatesPopup {
         hero.add_child(body);
 
         this._refresh = iconButton('view-refresh-symbolic', 'Vérifier maintenant', () => this._ext.check());
-        this._gear = iconButton('emblem-system-symbolic', 'Réglages', () => this._toggleSettings());
-        this._gear.toggle_mode = true;
+        this._gear = new St.Button({style_class: 'maj-icon-button maj-gear', accessible_name: 'Réglages', can_focus: true, toggle_mode: true, y_align: Clutter.ActorAlign.START});
+        const gearBox = new St.BoxLayout({style_class: 'maj-gear-box'});
+        this._gearIcon = new St.Icon({icon_name: GEAR, y_align: Clutter.ActorAlign.CENTER});
+        this._gearIcon.set_pivot_point(0.5, 0.5);
+        this._gearLabel = label('Retour', 'maj-gear-label', {y_align: Clutter.ActorAlign.CENTER, visible: false});
+        gearBox.add_child(this._gearIcon);
+        gearBox.add_child(this._gearLabel);
+        this._gear.child = gearBox;
+        this._gear.connect('clicked', () => this._toggleSettings());
         hero.add_child(this._refresh);
         hero.add_child(this._gear);
         return hero;
@@ -209,10 +243,34 @@ export class UpdatesPopup {
     }
 
     _toggleSettings() {
-        if (this._gear.checked)
+        const on = this._gear.checked;
+        if (on)
             swap(this._scroll, this._settingsBox);
         else
             swap(this._settingsBox, this._scroll);
+        this._gearLook(on, true);
+    }
+
+    _gearLook(on, animate) {
+        const iconActor = this._gearIcon;
+        iconActor.remove_all_transitions();
+        const apply = () => {
+            iconActor.icon_name = on ? 'go-previous-symbolic' : GEAR;
+            this._gearLabel.visible = on;
+        };
+        if (!animate) {
+            apply();
+            iconActor.rotation_angle_z = 0;
+            iconActor.opacity = 255;
+            return;
+        }
+        iconActor.ease({opacity: 0, rotation_angle_z: on ? 90 : -90, duration: 110, mode: EASE, onComplete: () => {
+            apply();
+            iconActor.rotation_angle_z = on ? -90 : 90;
+            iconActor.ease({opacity: 255, rotation_angle_z: 0, duration: 160, mode: EASE});
+            if (on)
+                reveal(this._gearLabel);
+        }});
     }
 
     _hero({tone, title, subtitle, chips = []}) {
@@ -246,15 +304,12 @@ export class UpdatesPopup {
 
     open() {
         this._gear.checked = false;
+        this._gearLook(false, false);
         this._settingsBox.hide();
         this._scroll.show();
         this._dialog.open();
         [this._heroBox, this._reboot, this._scroll].forEach((actor, i) => reveal(actor, 80 + i * 70));
-        this._sectionsRows().forEach((row, i) => reveal(row, 220 + i * 25));
-    }
-
-    _sectionsRows() {
-        return Object.values(this._sections).flatMap(s => s.actor.visible ? s._rows.get_children() : []).slice(0, 12);
+        Object.values(this._sections).forEach(s => s.expand(false, false));
     }
 
     _spin(on) {
@@ -271,6 +326,26 @@ export class UpdatesPopup {
 
     close() {
         this._dialog.close();
+    }
+
+    get isOpen() {
+        const {OPENED, OPENING} = ModalDialog.State;
+        return [OPENED, OPENING].includes(this._dialog.state);
+    }
+
+    get actor() {
+        return this._dialog;
+    }
+
+    _split(fedora) {
+        if (this._splitFrom !== fedora) {
+            this._splitFrom = fedora;
+            this._splitParts = {
+                kernel: fedora.filter(p => KERNEL.test(p.name)),
+                system: fedora.filter(p => !KERNEL.test(p.name)),
+            };
+        }
+        return this._splitParts;
     }
 
     sync() {
@@ -297,12 +372,13 @@ export class UpdatesPopup {
             primary = count ? 'Réessayer' : null;
         } else if (count) {
             const chips = [];
-            if (fedora.length)
-                chips.push(chip(`Fedora ${fedora.length}`));
+            const {kernel, system} = this._split(fedora);
+            if (kernel.length)
+                chips.push(chip(`Noyau ${badgeText(kernel.length)}`, true));
+            if (system.length)
+                chips.push(chip(`Fedora ${badgeText(system.length)}`));
             if (flatpak.length)
-                chips.push(chip(`Flatpak ${flatpak.length}`));
-            if (fedora.some(p => KERNEL.test(p.name)))
-                chips.push(chip('Noyau', true));
+                chips.push(chip(`Flatpak ${badgeText(flatpak.length)}`));
             this._hero({tone: 'accent', title: plural(count, 'mise à jour disponible', 'mises à jour disponibles'),
                 subtitle: checked, chips});
             primary = 'Tout mettre à jour';
@@ -325,7 +401,9 @@ export class UpdatesPopup {
             ? 'Redémarrez pour utiliser le nouveau noyau'
             : 'Redémarrez pour terminer la mise à jour';
 
-        this._sections[FEDORA].sync(fedora, errors[FEDORA] ?? null);
+        const {kernel, system} = this._split(fedora);
+        this._sections.kernel.sync(kernel, null);
+        this._sections[FEDORA].sync(system, errors[FEDORA] ?? null);
         this._sections[FLATPAK].sync(flatpak, errors[FLATPAK] ?? null);
     }
 

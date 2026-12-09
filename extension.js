@@ -125,17 +125,24 @@ export default class UpdatesExtension extends Extension {
             user: state.flatpak.some(a => a.installation === 'user'),
         };
         let ok = false;
+        let cancelled = false;
+        this._indicator?.installStarted(steps.fedora || steps.system);
         try {
             await install(steps, {
-                line: text => this._progress({line: text}),
+                line: text => {
+                    this._indicator?.installLine();
+                    this._progress({line: text});
+                },
                 step: (label, step, count) => this._progress({label, step, steps: count}),
                 progress: fraction => this._progress({fraction}),
             });
             ok = true;
         } catch (e) {
-            if (generation === this._generation && !(e instanceof Cancelled))
+            cancelled = e instanceof Cancelled;
+            if (generation === this._generation && !cancelled)
                 state.failure = e.message;
         }
+        this._indicator?.installEnded(cancelled);
         if (generation !== this._generation)
             return;
         state.install = null;

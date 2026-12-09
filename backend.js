@@ -14,6 +14,7 @@ const DNF_OK = [0, 100];
 // pkexec: 126 = dialog dismissed, 127 = not authorized.
 const PKEXEC_DISMISSED = 126;
 const PKEXEC_DENIED = 127;
+const NOT_AUTHORIZED = /not allowed|not authori[sz]ed|autoris/i;
 // Same unit name as the old Settings panel, so two installs can never run at once.
 const FEDORA_UNIT = 'updates-panel-fedora';
 
@@ -136,10 +137,10 @@ export async function install(steps, report) {
         plan.push({label: 'Paquets système Fedora', argv: ['pkexec', '/usr/bin/systemd-run', '--quiet', '--wait', '--pipe',
             '--collect', `--setenv=LANG=${lang}`, `--unit=${FEDORA_UNIT}`,
             '/usr/bin/systemd-inhibit', '--what=shutdown:sleep', '--who=Mises à jour',
-            '--why=Installation des mises à jour Fedora', '/usr/bin/dnf5', 'upgrade', '-y'], pkexec: true});
+            '--why=Installation des mises à jour Fedora', '/usr/bin/dnf5', 'upgrade', '-y'], pkexec: true, auth: true});
     }
     if (steps.system)
-        plan.push({label: 'Applications Flatpak (système)', argv: ['flatpak', 'update', '-y', '--noninteractive', '--system']});
+        plan.push({label: 'Applications Flatpak (système)', argv: ['flatpak', 'update', '-y', '--noninteractive', '--system'], auth: true});
     if (steps.user)
         plan.push({label: 'Applications Flatpak (utilisateur)', argv: ['flatpak', 'update', '-y', '--noninteractive', '--user']});
 
@@ -152,10 +153,10 @@ export async function install(steps, report) {
             if (f !== null)
                 report.progress((i + f) / plan.length);
         });
-        if (s.pkexec && status === PKEXEC_DISMISSED)
+        if (s.pkexec && (status === PKEXEC_DISMISSED || status === PKEXEC_DENIED))
             throw new Cancelled('Authentification annulée');
-        if (s.pkexec && status === PKEXEC_DENIED)
-            throw new Error('Autorisation refusée');
+        if (s.auth && status !== 0 && NOT_AUTHORIZED.test(tail))
+            throw new Cancelled('Authentification annulée');
         if (status !== 0)
             throw new Error(`${s.label} : ${tail || `code de sortie ${status}`}`);
     }

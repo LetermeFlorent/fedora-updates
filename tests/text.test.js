@@ -10,7 +10,13 @@ const eq = (got, want, name) => {
 };
 
 eq(badgeText(5), '5', 'badge small');
-eq(badgeText(1000), '999+', 'badge capped');
+eq(badgeText(999), '999', 'badge below k');
+eq(badgeText(1000), '1k', 'badge k');
+eq(badgeText(1250), '1.2k', 'badge k decimal');
+eq(badgeText(15300), '15k', 'badge tens of k');
+eq(badgeText(999999), '999k', 'badge top k');
+eq(badgeText(1000000), '1M', 'badge M');
+eq(badgeText(2500000), '2.5M', 'badge M decimal');
 eq(versionText('1.0', '1.1'), '1.0 → 1.1', 'version change');
 eq(versionText('1.1', '1.1'), '1.1', 'same version');
 eq(versionText('', ''), 'Nouvelle version', 'unknown version');

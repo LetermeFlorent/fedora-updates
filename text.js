@@ -1,8 +1,11 @@
-export const BADGE_MAX = 999;
-
 export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
-export const badgeText = count => (count > BADGE_MAX ? `${BADGE_MAX}+` : String(count));
+const shorten = (n, unit, suffix) => {
+    const v = n / unit;
+    return `${v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)}${suffix}`;
+};
+
+export const badgeText = n => (n >= 1e6 ? shorten(n, 1e6, 'M') : n >= 1e3 ? shorten(n, 1e3, 'k') : String(n));
 
 export const versionText = (old, version) => (old && version && old !== version ? `${old} → ${version}` : version || 'Nouvelle version');
 
