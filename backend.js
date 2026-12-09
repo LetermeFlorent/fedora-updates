@@ -3,7 +3,6 @@ import GLib from 'gi://GLib';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_async');
-Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async', 'read_line_finish_utf8');
 
 export const FEDORA = 'fedora';
 export const FLATPAK = 'flatpak';
@@ -11,11 +10,9 @@ export const SOURCE_KEYS = {[FEDORA]: 'check-fedora', [FLATPAK]: 'check-flatpak'
 
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 const DNF_OK = [0, 100];
-// pkexec: 126 = dialog dismissed, 127 = not authorized.
 const PKEXEC_DISMISSED = 126;
 const PKEXEC_DENIED = 127;
 const NOT_AUTHORIZED = /not allowed|not authori[sz]ed|autoris/i;
-// Same unit name as the old Settings panel, so two installs can never run at once.
 const FEDORA_UNIT = 'updates-panel-fedora';
 
 export class Cancelled extends Error {}
@@ -34,7 +31,6 @@ async function capture(argv) {
 
 const failure = (r, what) => new Error(lastLine(r.err) || lastLine(r.out) || `${what} : code de sortie ${r.status}`);
 
-/** Fedora packages: [{name, arch, version, old, repo}] */
 export async function checkFedora() {
     const r = await capture(['dnf5', 'check-upgrade', '--json']);
     if (!DNF_OK.includes(r.status))
@@ -45,7 +41,6 @@ export async function checkFedora() {
         byKey.set(`${p.name}.${p.arch}`, {name: p.name, arch: p.arch, version: p.evr, repo: p.repository ?? '', old: ''});
     const items = [...byKey.values()];
     if (items.length) {
-        // Non-zero when an obsoleting package is not installed yet: still read what we got.
         const q = await capture(['rpm', '-q', '--qf', '%{NAME}.%{ARCH}\\t%{EVR}\\n', ...byKey.keys()]);
         for (const line of q.out.split('\n')) {
             const [key, evr] = line.split('\t');
@@ -78,13 +73,11 @@ async function checkFlatpakIn(installation) {
     });
 }
 
-/** Flatpak refs from the system and user installations. */
 export async function checkFlatpak() {
     const [system, user] = await Promise.all([checkFlatpakIn('system'), checkFlatpakIn('user')]);
     return [...system, ...user].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** {required, packages} from `dnf5 needs-restarting`. Never throws. */
 export async function rebootHint() {
     try {
         const r = await capture(['dnf5', 'needs-restarting', '--json']);
@@ -95,27 +88,40 @@ export async function rebootHint() {
     }
 }
 
-/** Runs argv, hands every output line to onLine, resolves with the exit status. */
-async function stream(argv, onLine) {
+const readLine = input => new Promise((resolve, reject) => {
+    input.read_line_async(GLib.PRIORITY_DEFAULT, null, (_s, result) => {
+        try {
+            resolve(input.read_line_finish(result)[0]);
+        } catch (e) {
+            reject(e);
+        }
+    });
+});
+
+export async function stream(argv, onLine) {
+    const decoder = new TextDecoder();
     const proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
     const input = new Gio.DataInputStream({base_stream: proc.get_stdout_pipe(), close_base_stream: true});
     let tail = '';
     for (;;) {
-        const [line] = await input.read_line_async(GLib.PRIORITY_DEFAULT, null);
-        if (line === null)
+        const bytes = await readLine(input);
+        if (bytes === null)
             break;
-        // dnf and flatpak redraw progress with \r: keep only the last state of the line.
-        const text = clean(line).split('\r').map(s => s.trim()).filter(Boolean).at(-1);
+        const text = clean(decoder.decode(bytes)).split('\r').map(s => s.trim()).filter(Boolean).at(-1);
         if (text) {
             tail = text;
-            onLine(text);
+            try {
+                onLine(text);
+            } catch (e) {
+                console.error(e);
+            }
         }
     }
     await proc.wait_async(null);
     return {status: proc.get_if_exited() ? proc.get_exit_status() : -1, tail};
 }
 
-const PROGRESS = /\[\s*(\d+)\s*\/\s*(\d+)\s*\]|^\S+\s+(\d+)\/(\d+)/;
+const PROGRESS = /\[\s*(\d+)\s*\/\s*(\d+)\s*\]|(?:^|\s)(\d+)\/(\d+)(?:…|\.\.\.|$)/;
 
 function fraction(line) {
     const m = line.match(PROGRESS);
@@ -125,11 +131,6 @@ function fraction(line) {
     return total > 0 ? Math.min(done / total, 1) : null;
 }
 
-/**
- * Installs the given updates, step by step.
- * steps: {dnf: dnf5 arguments or null, dnfLabel, system: bool, user: bool}
- * report: {line(text), step(label, index, count), progress(fraction)}
- */
 export async function install(steps, report) {
     const lang = GLib.getenv('LANG') || 'C.UTF-8';
     const plan = [];

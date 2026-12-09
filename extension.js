@@ -175,10 +175,13 @@ export default class UpdatesExtension extends Extension {
         if (generation !== this._generation)
             return;
         state.install = null;
-        if (ok)
-            this._notify('Mises à jour installées', '');
         this._render();
         await this.check();
+        if (ok && this._state) {
+            this._notify('Mises à jour installées', this._state.reboot.required
+                ? 'Redémarrez l\'ordinateur pour terminer.'
+                : 'Pas besoin de redémarrer.');
+        }
     }
 
     _progress(change) {

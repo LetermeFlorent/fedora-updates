@@ -6,5 +6,5 @@
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.letermeflorent.mises-a-jour",
   "url": "https://github.com/LetermeFlorent/mises-a-jour",
-  "version-name": "4.0"
+  "version-name": "4.1"
 }
