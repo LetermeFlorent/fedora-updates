@@ -118,7 +118,12 @@ class Section {
 
     sync(items, error, busy) {
         this.actor.visible = items.length > 0 || Boolean(error);
-        this._install.visible = items.length > 0 && !error && !busy;
+        const install = items.length > 0 && !error && !busy;
+        if (install && !this._install.visible && this.actor.visible) {
+            this._install.opacity = 0;
+            this._install.ease({opacity: 255, duration: 200, mode: EASE});
+        }
+        this._install.visible = install;
         if (items === this._items && error === this._error)
             return;
         this._items = items;
@@ -334,8 +339,13 @@ export class UpdatesPopup {
         this._title.text = title;
         this._subtitle.text = subtitle;
         this._subtitle.visible = Boolean(subtitle);
+        const changed = chips.map(c => c.text).join() !== this._chips.get_children().map(c => c.text).join();
         this._chips.destroy_all_children();
-        chips.forEach(c => this._chips.add_child(c));
+        chips.forEach((c, i) => {
+            this._chips.add_child(c);
+            if (changed && this.isOpen)
+                reveal(c, 60 * i);
+        });
         this._chips.visible = chips.length > 0;
     }
 
@@ -457,9 +467,16 @@ export class UpdatesPopup {
 
         const {kernel, system} = this._split(fedora);
         const busy = checking || Boolean(install);
-        this._sections.kernel.sync(kernel, null, busy);
-        this._sections[FEDORA].sync(system, errors[FEDORA] ?? null, busy);
-        this._sections[FLATPAK].sync(flatpak, errors[FLATPAK] ?? null, busy);
+        const lists = [['kernel', kernel, null], [FEDORA, system, errors[FEDORA] ?? null], [FLATPAK, flatpak, errors[FLATPAK] ?? null]];
+        const appearing = lists.filter(([key, items, error]) => !this._sections[key].actor.visible && (items.length > 0 || error));
+        const leaving = lists.some(([key, items, error]) => this._sections[key].actor.visible && !items.length && !error);
+        const apply = () => lists.forEach(([key, items, error]) => this._sections[key].sync(items, error, busy));
+        if (this.isOpen && (appearing.length || leaving))
+            resize(this._dialog.contentLayout, apply);
+        else
+            apply();
+        if (this.isOpen)
+            appearing.forEach(([key], i) => reveal(this._sections[key].actor, 80 * i));
     }
 
     destroy() {

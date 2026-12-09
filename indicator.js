@@ -90,12 +90,23 @@ export class UpdatesIndicator {
         const show = busy && !Main.sessionMode.isLocked;
         if (show && !this._icon.visible) {
             this.actor.opacity = 0;
+            this._icon.set_pivot_point(0.5, 0.5);
+            this._icon.set_scale(0.4, 0.4);
+            this._icon.ease({scale_x: 1, scale_y: 1, duration: 360, mode: Clutter.AnimationMode.EASE_OUT_BACK});
             this.actor.ease({opacity: 255, duration: 300, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         }
         this._icon.visible = show;
         this._count.text = badgeText(count);
         this._count.visible = this._icon.visible && count > 0 && ext.settings.get_boolean('show-update-count');
-        this._badge.text = badgeText(count);
+        const text = badgeText(count);
+        if (count > 0 && (!this._badge.visible || text !== this._badge.text)) {
+            this._badge.set_pivot_point(0.5, 0.5);
+            this._badge.remove_all_transitions();
+            const from = this._badge.visible ? 1.35 : 0;
+            this._badge.set_scale(from, from);
+            this._badge.ease({scale_x: 1, scale_y: 1, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        }
+        this._badge.text = text;
         this._badge.visible = count > 0;
         this._button.visible = !Main.sessionMode.isLocked;
         this._popup.sync();
