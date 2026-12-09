@@ -30,10 +30,11 @@ export class Section {
         this._head = new St.Button({style_class: 'button maj-section-head', child: head, can_focus: true, x_expand: true});
         this._head.connect('clicked', () => this.expand(!this._card.visible));
         this.actor.add_child(this._head);
-        this._rows = vbox(null, {x_expand: true});
+        this._rows = vbox('maj-rows', {x_expand: true});
         this._card = new St.Bin({style_class: 'maj-card prompt-dialog-info-label', x_expand: true});
         const scroll = new St.ScrollView({style_class: 'maj-card-scroll', x_expand: true, hscrollbar_policy: St.PolicyType.NEVER, child: this._rows});
         this._card.child = scroll;
+        scroll.connect('notify::vscrollbar-visible', () => this._card[scroll.vscrollbar_visible ? 'add_style_class_name' : 'remove_style_class_name']('maj-has-bar'));
         const adjustment = scroll.vadjustment;
         adjustment.connect('notify::value', () => {
             if (adjustment.value + adjustment.page_size >= adjustment.upper - 120)

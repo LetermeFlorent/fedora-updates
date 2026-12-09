@@ -119,7 +119,7 @@
 .maj-dialog .maj-card {
   border-radius: 16px;
   margin: 0;
-  padding: 6px 4px 6px 0;
+  padding: 8px 3px;
   text-align: left;
   font-size: 1em;
 }
@@ -139,6 +139,7 @@
 
 .maj-setting {
   spacing: 12px;
+  margin: 0 9px;
   padding: 10px 14px;
   border-radius: 12px;
 }
@@ -233,6 +234,18 @@
 
 .maj-card-scroll {
   max-height: 300px;
+  padding: 0 5px;
+}
+
+.maj-dialog .maj-card.maj-has-bar {
+  padding-right: 0;
+}
+
+.maj-has-bar .maj-card-scroll {
+  padding-right: 0;
+}
+
+.maj-has-bar .maj-rows {
   padding-right: 8px;
 }
 
@@ -266,7 +279,7 @@
 
 .maj-auto-hint,
 .maj-hours {
-  margin: 0 14px;
+  margin: 0 23px;
 }
 
 .maj-hours {
@@ -292,4 +305,8 @@
   margin-bottom: 12px;
   border-radius: 12px;
   background-color: st-transparentize(-st-accent-color, 0.78);
+}
+
+.maj-card-scroll StScrollBar {
+  padding: 8px 3px 8px 0;
 }
