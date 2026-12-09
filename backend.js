@@ -103,19 +103,23 @@ export async function stream(argv, onLine) {
     const proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
     const input = new Gio.DataInputStream({base_stream: proc.get_stdout_pipe(), close_base_stream: true});
     let tail = '';
-    for (;;) {
-        const bytes = await readLine(input);
-        if (bytes === null)
-            break;
-        const text = clean(decoder.decode(bytes)).split('\r').map(s => s.trim()).filter(Boolean).at(-1);
-        if (text) {
-            tail = text;
-            try {
-                onLine(text);
-            } catch (e) {
-                console.error(e);
+    try {
+        for (;;) {
+            const bytes = await readLine(input);
+            if (bytes === null)
+                break;
+            const text = clean(decoder.decode(bytes)).split('\r').map(s => s.trim()).filter(Boolean).at(-1);
+            if (text) {
+                tail = text;
+                try {
+                    onLine(text);
+                } catch (e) {
+                    console.error(e);
+                }
             }
         }
+    } finally {
+        input.close(null);
     }
     await proc.wait_async(null);
     return {status: proc.get_if_exited() ? proc.get_exit_status() : -1, tail};
@@ -135,6 +139,8 @@ export async function install(steps, report) {
     const lang = GLib.getenv('LANG') || 'C.UTF-8';
     const plan = [];
     if (steps.dnf) {
+        if ((await capture(['systemctl', 'is-active', '--quiet', FEDORA_UNIT])).status === 0)
+            throw new Error('Une installation est déjà en cours');
         plan.push({label: steps.dnfLabel, argv: ['pkexec', '/usr/bin/systemd-run', '--quiet', '--wait', '--pipe',
             '--collect', `--setenv=LANG=${lang}`, `--unit=${FEDORA_UNIT}`,
             '/usr/bin/systemd-inhibit', '--what=shutdown:sleep', '--who=Mises à jour',
