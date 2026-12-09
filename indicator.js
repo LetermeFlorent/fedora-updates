@@ -27,17 +27,30 @@ export class UpdatesIndicator {
         quickSettings.addExternalIndicator(this.actor);
 
         this._button = this._buildButton();
-        const row = quickSettings._system?._systemItem?.child;
-        const first = row?.get_children().find(c => c.has_style_class_name?.('icon-button'));
-        if (first)
-            row.insert_child_below(this._button, first);
-        else if (row)
-            row.add_child(this._button);
+        this._placeButton(quickSettings);
 
         quickSettings.menu.connectObject('open-state-changed', (_m, open) => {
             if (open && this.actor.hover)
                 this.openPopup();
         }, this);
+    }
+
+    _placeButton(quickSettings) {
+        const row = quickSettings._system?._systemItem?.child;
+        if (!row) {
+            quickSettings._indicators.connectObject('child-added', () => {
+                if (!quickSettings._system?._systemItem)
+                    return;
+                quickSettings._indicators.disconnectObject(this);
+                this._placeButton(quickSettings);
+            }, this);
+            return;
+        }
+        const first = row.get_children().find(c => c.has_style_class_name?.('icon-button'));
+        if (first)
+            row.insert_child_below(this._button, first);
+        else
+            row.add_child(this._button);
     }
 
     _buildButton() {
@@ -153,6 +166,7 @@ export class UpdatesIndicator {
         this._noteIds = null;
         Main.layoutManager.modalDialogGroup.disconnectObject(this);
         Main.panel.statusArea.quickSettings.menu.disconnectObject(this);
+        Main.panel.statusArea.quickSettings._indicators.disconnectObject(this);
         this._popup.destroy();
         this._button.destroy();
         this.actor.destroy();
