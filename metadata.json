@@ -1,0 +1,10 @@
+{
+  "uuid": "mises-a-jour@letermeflorent.github.io",
+  "name": "Mises à jour",
+  "description": "Checks Fedora (dnf5) and Flatpak updates and installs them from a Quick Settings menu: list, progress, restart and settings, no extra window.",
+  "shell-version": ["51", "52", "53", "54", "55"],
+  "session-modes": ["user", "unlock-dialog"],
+  "settings-schema": "org.letermeflorent.mises-a-jour",
+  "url": "https://github.com/LetermeFlorent/mises-a-jour",
+  "version-name": "3.0"
+}

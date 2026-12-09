@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.letermeflorent.mises-a-jour" path="/org/letermeflorent/mises-a-jour/">
+    <key name="check-fedora" type="b">
+      <default>true</default>
+      <summary>Check Fedora system packages</summary>
+    </key>
+    <key name="check-flatpak" type="b">
+      <default>true</default>
+      <summary>Check Flatpak applications</summary>
+    </key>
+    <key name="notify-updates" type="b">
+      <default>true</default>
+      <summary>Notify once per new set of updates</summary>
+    </key>
+    <key name="show-update-count" type="b">
+      <default>true</default>
+      <summary>Show the number of updates next to the top bar icon</summary>
+    </key>
+    <key name="check-interval-hours" type="i">
+      <range min="1" max="168"/>
+      <default>6</default>
+      <summary>Hours between two background checks</summary>
+    </key>
+    <key name="notified-updates" type="as">
+      <default>[]</default>
+      <summary>Updates already announced</summary>
+    </key>
+  </schema>
+</schemalist>
