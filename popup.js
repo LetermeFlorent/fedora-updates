@@ -13,7 +13,7 @@ import {badgeText, isKernel, plural, versionText} from './text.js';
 export const ICON = 'software-update-available-symbolic';
 export const askReboot = () => Gio.Subprocess.new(['gnome-session-quit', '--reboot'], Gio.SubprocessFlags.NONE);
 const GEAR = 'emblem-system-symbolic';
-const MAX_ROWS = 80;
+const PAGE_ROWS = 40;
 const INTERVALS = [1, 6, 12, 24];
 const SWITCHES = [
     ['check-fedora', 'Paquets système Fedora'],
@@ -127,7 +127,13 @@ class Section {
         this.actor.add_child(this._head);
         this._rows = vbox(null, {x_expand: true});
         this._card = new St.Bin({style_class: 'maj-card', x_expand: true});
-        this._card.child = new St.ScrollView({style_class: 'maj-card-scroll', x_expand: true, hscrollbar_policy: St.PolicyType.NEVER, child: this._rows});
+        const scroll = new St.ScrollView({style_class: 'maj-card-scroll', x_expand: true, hscrollbar_policy: St.PolicyType.NEVER, child: this._rows});
+        this._card.child = scroll;
+        const adjustment = scroll.vadjustment;
+        adjustment.connect('notify::value', () => {
+            if (adjustment.value + adjustment.page_size >= adjustment.upper - 120)
+                this._more(true);
+        });
         this.actor.add_child(this._card);
         this._card.hide();
         this._rowFor = rowFor;
@@ -147,7 +153,7 @@ class Section {
             return;
         this._items = items;
         this._error = error;
-        const key = error ?? `${items.length}:${JSON.stringify(items.slice(0, MAX_ROWS))}`;
+        const key = error ?? JSON.stringify(items);
         if (key === this._key)
             return;
         this._key = key;
@@ -157,10 +163,21 @@ class Section {
             this._rows.add_child(updateRow('dialog-warning-symbolic', 'Vérification impossible', error, null));
             return;
         }
-        for (const entry of items.slice(0, MAX_ROWS))
-            this._rows.add_child(this._rowFor(entry));
-        if (items.length > MAX_ROWS)
-            this._rows.add_child(updateRow('view-more-symbolic', `Et ${plural(items.length - MAX_ROWS, 'autre', 'autres')}`, '', null));
+        this._shown = 0;
+        this._more(false);
+    }
+
+    _more(animate) {
+        if (this._error || !this._items || this._shown >= this._items.length)
+            return;
+        const page = this._items.slice(this._shown, this._shown + PAGE_ROWS);
+        this._shown += page.length;
+        page.forEach((entry, i) => {
+            const row = this._rowFor(entry);
+            this._rows.add_child(row);
+            if (animate)
+                reveal(row, i * 15);
+        });
     }
 
     fold() {
