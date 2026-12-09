@@ -3,34 +3,37 @@ import St from 'gi://St';
 
 import * as BarLevel from 'resource:///org/gnome/shell/ui/barLevel.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {EASE, chip, iconButton, label, reveal, vbox} from './ui.js';
+
+const {gettext: _} = Extension.defineTranslationFunctions(import.meta.url);
 
 const GEAR = 'emblem-system-symbolic';
 
 export class Hero {
     constructor(dialog, onRefresh, onGear) {
         this._dialog = dialog;
-        this.actor = new St.BoxLayout({style_class: 'maj-hero'});
+        this.actor = new St.BoxLayout({style_class: 'maj-hero keyboard-brightness-level'});
         const body = vbox('maj-hero-body', {x_expand: true});
         this._title = label('', 'maj-title');
         this._title.clutter_text.line_wrap = true;
-        this._subtitle = label('', 'maj-subtitle');
+        this._subtitle = label('', 'maj-subtitle device-subtitle');
         this._subtitle.clutter_text.line_wrap = true;
         this._chips = new St.BoxLayout({style_class: 'maj-chips'});
-        this._bar = new BarLevel.BarLevel({style_class: 'maj-progress', x_expand: true});
-        this._line = label('', 'maj-line');
+        this._bar = new BarLevel.BarLevel({style_class: 'slider maj-progress', x_expand: true});
+        this._line = label('', 'maj-line device-subtitle');
         this._line.clutter_text.ellipsize = 3;
         for (const actor of [this._title, this._subtitle, this._chips, this._bar, this._line])
             body.add_child(actor);
         this.actor.add_child(body);
 
-        this.refresh = iconButton('view-refresh-symbolic', 'Vérifier maintenant', onRefresh);
-        this.gear = new St.Button({style_class: 'maj-icon-button maj-gear', accessible_name: 'Réglages', can_focus: true, toggle_mode: true, y_align: Clutter.ActorAlign.START});
+        this.refresh = iconButton('view-refresh-symbolic', _('Check now'), onRefresh);
+        this.gear = new St.Button({style_class: 'button maj-icon-button maj-gear', accessible_name: _('Settings'), can_focus: true, toggle_mode: true, y_align: Clutter.ActorAlign.START});
         const gearBox = new St.BoxLayout({style_class: 'maj-gear-box'});
         this._gearIcon = new St.Icon({icon_name: GEAR, y_align: Clutter.ActorAlign.CENTER});
         this._gearIcon.set_pivot_point(0.5, 0.5);
-        this._gearLabel = label('Retour', 'maj-gear-label', {y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._gearLabel = label(_('Back'), 'maj-gear-label', {y_align: Clutter.ActorAlign.CENTER, visible: false});
         gearBox.add_child(this._gearIcon);
         gearBox.add_child(this._gearLabel);
         this.gear.child = gearBox;
@@ -63,7 +66,7 @@ export class Hero {
 
     show({tone, title, subtitle, chips = []}) {
         const {OPENED, OPENING} = ModalDialog.State;
-        this._title.style_class = `maj-title maj-tone-${tone}`;
+        this._title.style_class = `maj-title maj-tone-${tone}${tone === 'error' ? ' caps-lock-warning-label' : ''}`;
         if (this._title.text !== title && this._dialog.state === OPENED)
             reveal(this._title);
         this._title.text = title;

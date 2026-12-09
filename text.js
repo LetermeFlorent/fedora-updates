@@ -1,5 +1,3 @@
-export const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-
 const shorten = (n, unit, suffix) => {
     const v = n / unit;
     return `${v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)}${suffix}`;
@@ -7,7 +5,7 @@ const shorten = (n, unit, suffix) => {
 
 export const badgeText = n => (n >= 1e6 ? shorten(n, 1e6, 'M') : n >= 1e3 ? shorten(n, 1e3, 'k') : String(n));
 
-export const versionText = (old, version) => (old && version && old !== version ? `${old} → ${version}` : version || 'Nouvelle version');
+export const versionText = (old, version) => (old && version && old !== version ? `${old} → ${version}` : version);
 
 export function updateKeys(packages, apps) {
     return [
@@ -23,22 +21,24 @@ export function hasNew(keys, known) {
 
 export const isKernel = name => /^kernel(-|$)/.test(name);
 
+export const isFedora = (id, idLike) => [id, ...(idLike ?? '').split(' ')].includes('fedora');
+
 export function installSteps({fedora, flatpak}, only = null) {
     const kernel = fedora.filter(p => isKernel(p.name)).map(p => p.name);
     const others = fedora.length - kernel.length;
     let dnf = null;
-    let dnfLabel = 'Paquets système Fedora';
+    let kernelOnly = false;
     if (!only && fedora.length) {
         dnf = ['upgrade', '-y'];
     } else if (only === 'kernel' && kernel.length) {
         dnf = ['upgrade', '-y', ...kernel];
-        dnfLabel = 'Noyau Linux';
+        kernelOnly = true;
     } else if (only === 'fedora' && others) {
         dnf = ['--exclude=kernel,kernel-*', 'upgrade', '-y'];
     }
     const apps = !only || only === 'flatpak';
     return {
-        dnf, dnfLabel,
+        dnf, kernelOnly,
         system: apps && flatpak.some(a => a.installation === 'system'),
         user: apps && flatpak.some(a => a.installation === 'user'),
     };

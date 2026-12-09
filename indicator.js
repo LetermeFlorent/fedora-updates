@@ -4,9 +4,12 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {ICON, UpdatesPopup} from './popup.js';
 import {badgeText} from './text.js';
+
+const {gettext: _} = Extension.defineTranslationFunctions(import.meta.url);
 
 export class UpdatesIndicator {
     constructor(ext) {
@@ -38,7 +41,7 @@ export class UpdatesIndicator {
     }
 
     _buildButton() {
-        const button = new St.Button({style_class: 'icon-button maj-qs-button', can_focus: true, accessible_name: 'Mises à jour'});
+        const button = new St.Button({style_class: 'icon-button maj-qs-button', can_focus: true, accessible_name: _('Updates')});
         button.child = new St.Icon({icon_name: ICON});
         button.connect('clicked', () => this.openPopup());
         this._badge = new St.Label({style_class: 'maj-qs-badge', x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, visible: false});
@@ -74,7 +77,7 @@ export class UpdatesIndicator {
     }
 
     _addNote(dialog, hour) {
-        const note = new St.Label({style_class: 'maj-auth-note', text: `Mise à jour automatique de ${hour} h`});
+        const note = new St.Label({style_class: 'maj-auth-note', text: _('Automatic update at %d:00').format(hour)});
         note.clutter_text.line_wrap = true;
         dialog.contentLayout.insert_child_at_index(note, 0);
     }

@@ -1,8 +1,12 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
 import {badgeText} from '../text.js';
 import {EASE, chip, icon, label, resize, reveal, updateRow, vbox} from './ui.js';
+
+const {gettext: _} = Extension.defineTranslationFunctions(import.meta.url);
 
 const PAGE_ROWS = 40;
 
@@ -17,17 +21,17 @@ export class Section {
         head.add_child(this._title);
         this._count = chip('');
         head.add_child(this._count);
-        this._install = new St.Button({style_class: 'maj-section-install', label: 'Mettre à jour', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        this._install = new St.Button({style_class: 'button default maj-section-install', label: _('Update'), can_focus: true, y_align: Clutter.ActorAlign.CENTER});
         this._install.connect('clicked', () => onInstall());
         head.add_child(this._install);
         this._arrow = icon('pan-end-symbolic', 'maj-section-arrow');
         this._arrow.set_pivot_point(0.5, 0.5);
         head.add_child(this._arrow);
-        this._head = new St.Button({style_class: 'maj-section-head', child: head, can_focus: true, x_expand: true});
+        this._head = new St.Button({style_class: 'button maj-section-head', child: head, can_focus: true, x_expand: true});
         this._head.connect('clicked', () => this.expand(!this._card.visible));
         this.actor.add_child(this._head);
         this._rows = vbox(null, {x_expand: true});
-        this._card = new St.Bin({style_class: 'maj-card', x_expand: true});
+        this._card = new St.Bin({style_class: 'maj-card prompt-dialog-info-label', x_expand: true});
         const scroll = new St.ScrollView({style_class: 'maj-card-scroll', x_expand: true, hscrollbar_policy: St.PolicyType.NEVER, child: this._rows});
         this._card.child = scroll;
         const adjustment = scroll.vadjustment;
@@ -59,7 +63,7 @@ export class Section {
         if (key === this._key)
             return;
         this._key = key;
-        this._count.text = error ? 'erreur' : badgeText(items.length);
+        this._count.text = error ? _('error') : badgeText(items.length);
         this._rows.destroy_all_children();
         this._stale = true;
         if (this._card.visible)
@@ -71,7 +75,7 @@ export class Section {
             return;
         this._stale = false;
         if (this._error) {
-            this._rows.add_child(updateRow('dialog-warning-symbolic', 'Vérification impossible', this._error, null));
+            this._rows.add_child(updateRow('dialog-warning-symbolic', _('Could not check'), this._error, null));
             return;
         }
         this._shown = 0;

@@ -3,20 +3,23 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {FEDORA, FLATPAK} from './backend.js';
-import {badgeText, isKernel, plural} from './text.js';
+import {badgeText, isKernel} from './text.js';
 import {Hero} from './popup/hero.js';
 import {Section} from './popup/section.js';
 import {buildSettings} from './popup/settings.js';
 import {askReboot, flatpakRow, icon, label, resize, reveal, rpmRow, swap, vbox} from './popup/ui.js';
+
+const {gettext: _, ngettext} = Extension.defineTranslationFunctions(import.meta.url);
 
 export {ICON, askReboot} from './popup/ui.js';
 
 export class UpdatesPopup {
     constructor(ext) {
         this._ext = ext;
-        this._dialog = new ModalDialog.ModalDialog({styleClass: 'maj-dialog', destroyOnClose: false});
+        this._dialog = new ModalDialog.ModalDialog({styleClass: 'maj-dialog prompt-dialog', destroyOnClose: false});
         const content = this._dialog.contentLayout;
         content.clip_to_allocation = true;
         this._hero = new Hero(this._dialog, () => this._ext.check(), () => this._toggleSettings());
@@ -26,9 +29,9 @@ export class UpdatesPopup {
 
         const only = open => Object.values(this._sections).forEach(s => s !== open && s.fold());
         this._sections = {
-            kernel: new Section('Noyau Linux', 'computer-symbolic', rpmRow, only, content, () => ext.install('kernel')),
-            [FEDORA]: new Section('Système Fedora', 'system-software-install-symbolic', rpmRow, only, content, () => ext.install(FEDORA)),
-            [FLATPAK]: new Section('Applications Flatpak', 'application-x-addon-symbolic', flatpakRow, only, content, () => ext.install(FLATPAK)),
+            kernel: new Section(_('Linux kernel'), 'computer-symbolic', rpmRow, only, content, () => ext.install('kernel')),
+            [FEDORA]: new Section(_('Fedora system'), 'system-software-install-symbolic', rpmRow, only, content, () => ext.install(FEDORA)),
+            [FLATPAK]: new Section(_('Flatpak apps'), 'application-x-addon-symbolic', flatpakRow, only, content, () => ext.install(FLATPAK)),
         };
         this._scroll = vbox('maj-lists');
         Object.values(this._sections).forEach(s => this._scroll.add_child(s.actor));
@@ -37,12 +40,12 @@ export class UpdatesPopup {
     }
 
     _buildReboot() {
-        this._reboot = new St.BoxLayout({style_class: 'maj-reboot'});
+        this._reboot = new St.BoxLayout({style_class: 'maj-reboot prompt-dialog-error-label'});
         this._reboot.add_child(icon('system-reboot-symbolic', 'maj-row-icon'));
         this._rebootText = label('', 'maj-reboot-text', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this._rebootText.clutter_text.line_wrap = true;
         this._reboot.add_child(this._rebootText);
-        const button = new St.Button({label: 'Redémarrer', style_class: 'maj-pill', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        const button = new St.Button({label: _('Restart'), style_class: 'button maj-pill', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
         button.connect('clicked', () => {
             this.close();
             askReboot();
@@ -71,7 +74,7 @@ export class UpdatesPopup {
         if (key === this._primaryKey)
             return;
         this._primaryKey = key;
-        const buttons = [{label: 'Fermer', action: () => this.close(), key: Clutter.KEY_Escape}];
+        const buttons = [{label: _('Close'), action: () => this.close(), key: Clutter.KEY_Escape}];
         if (primary) {
             buttons.push({label: primary, default: true, action: () => {
                 if (this._ext.count)
@@ -90,7 +93,7 @@ export class UpdatesPopup {
         this._scroll.show();
         this._dialog.setInitialKeyFocus(this._dialog.buttonLayout.get_first_child());
         this._dialog.open();
-        [this._hero.actor, this._reboot, this._scroll].forEach((actor, i) => reveal(actor, 80 + i * 70));
+        reveal(this._hero.actor, 80);
         Object.values(this._sections).forEach(s => s.expand(false, false));
     }
 
@@ -123,46 +126,46 @@ export class UpdatesPopup {
         const {fedora, flatpak, errors, checking, checkedAt, install, failure, reboot} = ext.state;
         const count = ext.count;
         const errorCount = Object.keys(errors).length;
-        const checked = checkedAt ? `Vérifié à ${checkedAt.format('%H:%M')}` : 'Première vérification dans quelques minutes';
+        const checked = checkedAt ? _('Checked at %s').format(checkedAt.format('%H:%M')) : _('First check in a few minutes');
         let primary = null;
 
         this._hero.busy(checking, install);
 
         if (install) {
             this._hero.show({tone: 'accent',
-                title: install.steps > 1 ? `Installation ${install.step + 1} sur ${install.steps}` : 'Installation des mises à jour…',
+                title: install.steps > 1 ? _('Installing %d of %d').format(install.step + 1, install.steps) : _('Installing updates…'),
                 subtitle: install.label});
         } else if (checking) {
-            this._hero.show({tone: 'neutral', title: 'Recherche des mises à jour…',
-                subtitle: 'Dépôts Fedora et Flathub'});
+            this._hero.show({tone: 'neutral', title: _('Checking for updates…'),
+                subtitle: _('Fedora and Flathub repositories')});
         } else if (failure) {
-            this._hero.show({tone: 'error', title: 'Échec de la mise à jour', subtitle: failure});
-            primary = count ? 'Réessayer' : null;
+            this._hero.show({tone: 'error', title: _('Update failed'), subtitle: failure});
+            primary = count ? _('Try again') : null;
         } else if (count) {
             const chips = [];
             const {kernel, system} = this._split(fedora);
             if (kernel.length)
-                chips.push([`Noyau ${badgeText(kernel.length)}`, true]);
+                chips.push([_('Kernel %s').format(badgeText(kernel.length)), true]);
             if (system.length)
                 chips.push([`Fedora ${badgeText(system.length)}`, false]);
             if (flatpak.length)
                 chips.push([`Flatpak ${badgeText(flatpak.length)}`, false]);
-            this._hero.show({tone: 'accent', title: plural(count, 'mise à jour disponible', 'mises à jour disponibles'),
+            this._hero.show({tone: 'accent', title: ngettext('%d update available', '%d updates available', count).format(count),
                 subtitle: checked, chips});
-            primary = 'Tout mettre à jour';
+            primary = _('Update all');
         } else if (errorCount) {
-            this._hero.show({tone: 'error', title: 'Vérification incomplète',
-                subtitle: `${checked}. Détail ci-dessous.`});
-            primary = 'Réessayer';
+            this._hero.show({tone: 'error', title: _('Check incomplete'),
+                subtitle: _('%s. Details below.').format(checked)});
+            primary = _('Try again');
         } else {
-            this._hero.show({tone: 'success', title: 'Votre système est à jour', subtitle: checked});
+            this._hero.show({tone: 'success', title: _('Your system is up to date'), subtitle: checked});
         }
         this._buttons(primary);
 
         this._reboot.visible = reboot.required && !install;
         this._rebootText.text = reboot.packages.some(p => isKernel(p))
-            ? 'Redémarrez pour utiliser le nouveau noyau'
-            : 'Redémarrez pour terminer la mise à jour';
+            ? _('Restart to use the new kernel')
+            : _('Restart to finish the update');
 
         const {kernel, system} = this._split(fedora);
         const busy = checking || Boolean(install);

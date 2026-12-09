@@ -1,5 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Gettext from 'gettext';
+
+const {gettext: _} = Gettext.domain('mises-a-jour');
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_async');
@@ -29,7 +32,8 @@ async function capture(argv) {
     return {status: proc.get_if_exited() ? proc.get_exit_status() : -1, out: out ?? '', err: err ?? ''};
 }
 
-const failure = (r, what) => new Error(lastLine(r.err) || lastLine(r.out) || `${what} : code de sortie ${r.status}`);
+const exitCode = status => _('exit code %d').format(status);
+const failure = (r, what) => new Error(lastLine(r.err) || lastLine(r.out) || _('%s: %s').format(what, exitCode(r.status)));
 
 export async function checkFedora() {
     const r = await capture(['dnf5', 'check-upgrade', '--json']);
@@ -140,16 +144,16 @@ export async function install(steps, report) {
     const plan = [];
     if (steps.dnf) {
         if ((await capture(['systemctl', 'is-active', '--quiet', FEDORA_UNIT])).status === 0)
-            throw new Error('Une installation est déjà en cours');
-        plan.push({label: steps.dnfLabel, argv: ['pkexec', '/usr/bin/systemd-run', '--quiet', '--wait', '--pipe',
+            throw new Error(_('An installation is already running'));
+        plan.push({label: steps.kernelOnly ? _('Linux kernel') : _('Fedora system packages'), argv: ['pkexec', '/usr/bin/systemd-run', '--quiet', '--wait', '--pipe',
             '--collect', `--setenv=LANG=${lang}`, `--unit=${FEDORA_UNIT}`,
-            '/usr/bin/systemd-inhibit', '--what=shutdown:sleep', '--who=Mises à jour',
-            '--why=Installation des mises à jour Fedora', '/usr/bin/dnf5', ...steps.dnf], pkexec: true, auth: true});
+            '/usr/bin/systemd-inhibit', '--what=shutdown:sleep', `--who=${_('Updates')}`,
+            `--why=${_('Installing Fedora updates')}`, '/usr/bin/dnf5', ...steps.dnf], pkexec: true, auth: true});
     }
     if (steps.system)
-        plan.push({label: 'Applications Flatpak (système)', argv: ['flatpak', 'update', '-y', '--noninteractive', '--system'], auth: true});
+        plan.push({label: _('Flatpak apps (system)'), argv: ['flatpak', 'update', '-y', '--noninteractive', '--system'], auth: true});
     if (steps.user)
-        plan.push({label: 'Applications Flatpak (utilisateur)', argv: ['flatpak', 'update', '-y', '--noninteractive', '--user']});
+        plan.push({label: _('Flatpak apps (user)'), argv: ['flatpak', 'update', '-y', '--noninteractive', '--user']});
 
     for (const [i, s] of plan.entries()) {
         report.step(s.label, i, plan.length);
@@ -161,11 +165,11 @@ export async function install(steps, report) {
                 report.progress((i + f) / plan.length);
         });
         if (s.pkexec && (status === PKEXEC_DISMISSED || status === PKEXEC_DENIED))
-            throw new Cancelled('Authentification annulée');
+            throw new Cancelled(_('Authentication cancelled'));
         if (s.auth && status !== 0 && NOT_AUTHORIZED.test(tail))
-            throw new Cancelled('Authentification annulée');
+            throw new Cancelled(_('Authentication cancelled'));
         if (status !== 0)
-            throw new Error(`${s.label} : ${tail || `code de sortie ${status}`}`);
+            throw new Error(_('%s: %s').format(s.label, tail || exitCode(status)));
     }
     report.progress(1);
 }

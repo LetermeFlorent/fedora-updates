@@ -2,26 +2,24 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
 import {label, resize, reveal, switchRow, vbox} from './ui.js';
 
+const {gettext: _} = Extension.defineTranslationFunctions(import.meta.url);
+
 const INTERVALS = [1, 6, 12, 24];
-const SWITCHES = [
-    ['check-fedora', 'Paquets système Fedora'],
-    ['check-flatpak', 'Applications Flatpak'],
-    ['notify-updates', 'Notifier les nouvelles mises à jour'],
-    ['show-update-count', 'Nombre à côté de l\'icône'],
-];
 
 function intervalRow(settings, owner) {
     const intervals = new St.BoxLayout({style_class: 'maj-setting'});
-    intervals.add_child(label('Vérifier toutes les', null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
+    intervals.add_child(label(_('Check every'), null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
     const segments = new St.BoxLayout({style_class: 'maj-segment-row'});
     const thumb = new St.Widget({style_class: 'maj-segment-thumb'});
-    const track = new St.Widget({style_class: 'maj-segments', layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
+    const track = new St.Widget({style_class: 'maj-segments prompt-dialog-info-label', layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
     track.add_child(thumb);
     track.add_child(segments);
     const buttons = INTERVALS.map(hours => {
-        const button = new St.Button({label: `${hours} h`, style_class: 'maj-segment', can_focus: true});
+        const button = new St.Button({label: _('%d h').format(hours), style_class: 'maj-segment', can_focus: true});
         button.connect('clicked', () => settings.set_int('check-interval-hours', hours));
         segments.add_child(button);
         return [hours, button];
@@ -56,11 +54,11 @@ function intervalRow(settings, owner) {
 }
 
 function hourGrid(settings) {
-    const grid = vbox('maj-hours');
+    const grid = vbox('maj-hours keyboard-brightness-level');
     for (const start of [0, 12]) {
         const line = new St.BoxLayout({style_class: 'maj-hours-row'});
         for (let hour = start; hour < start + 12; hour++) {
-            const button = new St.Button({label: String(hour), style_class: 'maj-hour', can_focus: true, toggle_mode: true, x_expand: true});
+            const button = new St.Button({label: String(hour), style_class: 'button maj-hour', can_focus: true, toggle_mode: true, x_expand: true});
             button.connect('clicked', () => {
                 const hours = new Set(settings.get_value('auto-update-hours').deepUnpack());
                 if (button.checked)
@@ -77,17 +75,23 @@ function hourGrid(settings) {
 }
 
 export function buildSettings(settings, container, isOpen) {
-    const box = vbox('maj-card maj-settings');
-    for (const [key, text] of SWITCHES)
+    const box = vbox('maj-card maj-settings prompt-dialog-info-label');
+    const switches = [
+        ['check-fedora', _('Fedora system packages')],
+        ['check-flatpak', _('Flatpak apps')],
+        ['notify-updates', _('Notify about new updates')],
+        ['show-update-count', _('Count next to the icon')],
+    ];
+    for (const [key, text] of switches)
         box.add_child(switchRow(settings, key, text));
     box.add_child(intervalRow(settings, box));
 
-    box.add_child(switchRow(settings, 'auto-update', 'Mise à jour automatique'));
+    box.add_child(switchRow(settings, 'auto-update', _('Automatic updates')));
     const auto = vbox('maj-auto');
-    auto.add_child(label('Aux heures choisies', 'maj-setting-hint maj-auto-hint'));
+    auto.add_child(label(_('At the chosen hours'), 'maj-setting-hint maj-auto-hint device-subtitle'));
     const grid = hourGrid(settings);
     auto.add_child(grid);
-    auto.add_child(switchRow(settings, 'auto-update-admin', 'Inclure les mises à jour administrateur', 'Le mot de passe sera demandé à l\'heure choisie'));
+    auto.add_child(switchRow(settings, 'auto-update-admin', _('Include admin updates'), _('The password will be asked at the chosen hour')));
     box.add_child(auto);
     const syncHours = () => {
         const hours = settings.get_value('auto-update-hours').deepUnpack();

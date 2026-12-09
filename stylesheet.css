@@ -6,11 +6,12 @@
 
 .maj-dialog {
   width: 34em;
+  spacing: 14px;
 }
 
 .maj-dialog .modal-dialog-content-box {
   spacing: 14px;
-  padding: 22px 22px 10px;
+  padding: 22px 22px 0;
 }
 
 .maj-hero {
@@ -18,11 +19,7 @@
 }
 
 .maj-tone-success {
-  color: #57e389;
-}
-
-.maj-tone-error {
-  color: #ff7b63;
+  color: -st-accent-color;
 }
 
 .maj-hero-body {
@@ -32,13 +29,14 @@
 .maj-title {
   font-weight: 800;
   font-size: 1.35em;
+  text-align: left;
+  padding-bottom: 0;
 }
 
 .maj-subtitle,
 .maj-row-subtitle,
 .maj-line {
   font-size: 0.88em;
-  color: rgba(255, 255, 255, 0.62);
 }
 
 .maj-chips {
@@ -46,12 +44,13 @@
   padding-top: 2px;
 }
 
-.maj-chip {
+.maj-chip,
+.maj-dialog .maj-chip {
   font-size: 0.8em;
   font-weight: bold;
   padding: 3px 10px;
+  margin: 0;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.10);
 }
 
 .maj-chip-accent {
@@ -62,47 +61,27 @@
 .maj-icon-button {
   padding: 9px;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.08);
   transition-duration: 150ms;
-}
-
-.maj-icon-button:hover,
-.maj-icon-button:focus {
-  background-color: rgba(255, 255, 255, 0.16);
-}
-
-.maj-icon-button:checked {
-  background-color: -st-accent-color;
-  color: -st-accent-fg-color;
 }
 
 .maj-progress {
   height: 6px;
   margin-top: 4px;
   -barlevel-height: 6px;
-  -barlevel-background-color: rgba(255, 255, 255, 0.12);
-  -barlevel-active-background-color: -st-accent-color;
-  -barlevel-overdrive-color: #c01c28;
-  -barlevel-overdrive-separator-width: 1px;
 }
 
 .maj-pill {
-  font-weight: bold;
   padding: 7px 18px;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.14);
 }
 
-.maj-pill:hover,
-.maj-pill:focus {
-  background-color: rgba(255, 255, 255, 0.22);
-}
-
-.maj-reboot {
+.maj-dialog .maj-reboot {
   spacing: 12px;
   padding: 10px 12px;
+  margin: 0;
   border-radius: 16px;
-  background-color: rgba(229, 165, 10, 0.18);
+  text-align: left;
+  font-size: 1em;
 }
 
 .maj-lists {
@@ -116,13 +95,7 @@
 .maj-section-head {
   padding: 10px 14px;
   border-radius: 14px;
-  background-color: rgba(255, 255, 255, 0.06);
   transition-duration: 200ms;
-}
-
-.maj-section-head:hover,
-.maj-section-head:focus {
-  background-color: rgba(255, 255, 255, 0.11);
 }
 
 .maj-section-head-box {
@@ -141,9 +114,12 @@
   font-weight: bold;
 }
 
-.maj-card {
+.maj-dialog .maj-card {
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.06);
+  margin: 0;
+  padding: 6px 4px 6px 0;
+  text-align: left;
+  font-size: 1em;
 }
 
 .maj-row {
@@ -165,15 +141,12 @@
   border-radius: 12px;
 }
 
-.maj-settings .maj-setting:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-}
-
-.maj-segments {
+.maj-dialog .maj-segments {
   spacing: 2px;
   padding: 2px;
+  margin: 0;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.08);
+  font-size: 1em;
 }
 
 .maj-segment {
@@ -184,7 +157,7 @@
 }
 
 .maj-segment:hover {
-  color: #ffffff;
+  color: -st-accent-color;
 }
 
 .maj-segment:checked {
@@ -207,7 +180,7 @@
 
 .maj-dialog .modal-dialog-button:default:hover,
 .maj-dialog .modal-dialog-button:default:focus {
-  box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 100px st-transparentize(-st-accent-fg-color, 0.88);
 }
 
 .maj-qs-badge {
@@ -236,9 +209,6 @@
   transition-duration: 150ms;
 }
 
-.maj-row:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-}
 .maj-row {
   margin: 0 4px;
 }
@@ -259,10 +229,6 @@
   font-weight: bold;
 }
 
-.maj-card {
-  padding: 6px 4px 6px 0;
-}
-
 .maj-card-scroll {
   max-height: 300px;
   padding-right: 8px;
@@ -281,14 +247,7 @@
   font-weight: bold;
   padding: 3px 10px;
   border-radius: 999px;
-  background-color: -st-accent-color;
-  color: -st-accent-fg-color;
   transition-duration: 150ms;
-}
-
-.maj-section-install:hover,
-.maj-section-install:focus {
-  box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.14);
 }
 
 .maj-segment-row {
@@ -297,7 +256,6 @@
 
 .maj-setting-hint {
   font-size: 0.82em;
-  color: rgba(255, 255, 255, 0.55);
 }
 
 .maj-auto {
@@ -322,17 +280,7 @@
   font-weight: bold;
   padding: 5px 0;
   border-radius: 8px;
-  background-color: rgba(255, 255, 255, 0.07);
   transition-duration: 180ms;
-}
-
-.maj-hour:hover {
-  background-color: rgba(255, 255, 255, 0.14);
-}
-
-.maj-hour:checked {
-  background-color: -st-accent-color;
-  color: -st-accent-fg-color;
 }
 
 .maj-auth-note {
@@ -341,5 +289,5 @@
   padding: 8px 12px;
   margin-bottom: 12px;
   border-radius: 12px;
-  background-color: rgba(53, 132, 228, 0.22);
+  background-color: st-transparentize(-st-accent-color, 0.78);
 }

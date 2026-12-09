@@ -1,0 +1,8 @@
+extension.js
+backend.js
+indicator.js
+popup.js
+popup/hero.js
+popup/section.js
+popup/settings.js
+popup/ui.js

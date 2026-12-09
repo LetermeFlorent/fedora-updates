@@ -1,0 +1,244 @@
+# French translation for mises-a-jour.
+# This file is distributed under the same license as the mises-a-jour package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: mises-a-jour\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 14:43+0100\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: extension.js:19
+msgid "This extension only works on Fedora with dnf5."
+msgstr "Cette extension ne fonctionne que sur Fedora avec dnf5."
+
+#: extension.js:201
+msgid "Updates installed"
+msgstr "Mises à jour installées"
+
+#: extension.js:202
+msgid "Restart the computer to finish."
+msgstr "Redémarrez l'ordinateur pour terminer."
+
+#: extension.js:203
+msgid "No restart needed."
+msgstr "Pas besoin de redémarrer."
+
+#: extension.js:224
+#, javascript-format
+msgid "%d update"
+msgid_plural "%d updates"
+msgstr[0] "%d mise à jour"
+msgstr[1] "%d mises à jour"
+
+#: extension.js:225
+msgid "Updates available"
+msgstr "Mises à jour disponibles"
+
+#: extension.js:226
+#, javascript-format
+msgid "Fedora: %s, Flatpak: %s."
+msgstr "Fedora : %s, Flatpak : %s."
+
+#: extension.js:233 backend.js:150 indicator.js:42
+msgid "Updates"
+msgstr "Mises à jour"
+
+#: extension.js:242 popup.js:46
+msgid "Restart"
+msgstr "Redémarrer"
+
+#: backend.js:35
+#, javascript-format
+msgid "exit code %d"
+msgstr "code de sortie %d"
+
+#: backend.js:36 backend.js:172
+#, javascript-format
+msgid "%s: %s"
+msgstr "%s : %s"
+
+#: backend.js:147
+msgid "An installation is already running"
+msgstr "Une installation est déjà en cours"
+
+#: backend.js:148 popup.js:30
+msgid "Linux kernel"
+msgstr "Noyau Linux"
+
+#: backend.js:148 popup/settings.js:78
+msgid "Fedora system packages"
+msgstr "Paquets système Fedora"
+
+#: backend.js:151
+msgid "Installing Fedora updates"
+msgstr "Installation des mises à jour Fedora"
+
+#: backend.js:154
+msgid "Flatpak apps (system)"
+msgstr "Applications Flatpak (système)"
+
+#: backend.js:156
+msgid "Flatpak apps (user)"
+msgstr "Applications Flatpak (utilisateur)"
+
+#: backend.js:168 backend.js:170
+msgid "Authentication cancelled"
+msgstr "Authentification annulée"
+
+#: indicator.js:78
+#, javascript-format
+msgid "Automatic update at %d:00"
+msgstr "Mise à jour automatique de %d h"
+
+#: popup.js:31
+msgid "Fedora system"
+msgstr "Système Fedora"
+
+#: popup.js:32 popup/settings.js:79
+msgid "Flatpak apps"
+msgstr "Applications Flatpak"
+
+#: popup.js:75
+msgid "Close"
+msgstr "Fermer"
+
+#: popup.js:127
+#, javascript-format
+msgid "Checked at %s"
+msgstr "Vérifié à %s"
+
+#: popup.js:127
+msgid "First check in a few minutes"
+msgstr "Première vérification dans quelques minutes"
+
+#: popup.js:134
+#, javascript-format
+msgid "Installing %d of %d"
+msgstr "Installation %d sur %d"
+
+#: popup.js:134
+msgid "Installing updates…"
+msgstr "Installation des mises à jour…"
+
+#: popup.js:137
+msgid "Checking for updates…"
+msgstr "Recherche des mises à jour…"
+
+#: popup.js:138
+msgid "Fedora and Flathub repositories"
+msgstr "Dépôts Fedora et Flathub"
+
+#: popup.js:140
+msgid "Update failed"
+msgstr "Échec de la mise à jour"
+
+#: popup.js:141 popup.js:157
+msgid "Try again"
+msgstr "Réessayer"
+
+#: popup.js:146
+#, javascript-format
+msgid "Kernel %s"
+msgstr "Noyau %s"
+
+#: popup.js:151
+#, javascript-format
+msgid "%d update available"
+msgid_plural "%d updates available"
+msgstr[0] "%d mise à jour disponible"
+msgstr[1] "%d mises à jour disponibles"
+
+#: popup.js:153
+msgid "Update all"
+msgstr "Tout mettre à jour"
+
+#: popup.js:155
+msgid "Check incomplete"
+msgstr "Vérification incomplète"
+
+#: popup.js:156
+#, javascript-format
+msgid "%s. Details below."
+msgstr "%s. Détail ci-dessous."
+
+#: popup.js:159
+msgid "Your system is up to date"
+msgstr "Votre système est à jour"
+
+#: popup.js:165
+msgid "Restart to use the new kernel"
+msgstr "Redémarrez pour utiliser le nouveau noyau"
+
+#: popup.js:166
+msgid "Restart to finish the update"
+msgstr "Redémarrez pour terminer la mise à jour"
+
+#: popup/hero.js:29
+msgid "Check now"
+msgstr "Vérifier maintenant"
+
+#: popup/hero.js:30
+msgid "Settings"
+msgstr "Réglages"
+
+#: popup/hero.js:34
+msgid "Back"
+msgstr "Retour"
+
+#: popup/section.js:22
+msgid "Update"
+msgstr "Mettre à jour"
+
+#: popup/section.js:64
+msgid "error"
+msgstr "erreur"
+
+#: popup/section.js:76
+msgid "Could not check"
+msgstr "Vérification impossible"
+
+#: popup/settings.js:13
+msgid "Check every"
+msgstr "Vérifier toutes les"
+
+#: popup/settings.js:20
+#, javascript-format
+msgid "%d h"
+msgstr "%d h"
+
+#: popup/settings.js:80
+msgid "Notify about new updates"
+msgstr "Notifier les nouvelles mises à jour"
+
+#: popup/settings.js:81
+msgid "Count next to the icon"
+msgstr "Nombre à côté de l'icône"
+
+#: popup/settings.js:87
+msgid "Automatic updates"
+msgstr "Mise à jour automatique"
+
+#: popup/settings.js:89
+msgid "At the chosen hours"
+msgstr "Aux heures choisies"
+
+#: popup/settings.js:92
+msgid "Include admin updates"
+msgstr "Inclure les mises à jour administrateur"
+
+#: popup/settings.js:92
+msgid "The password will be asked at the chosen hour"
+msgstr "Le mot de passe sera demandé à l'heure choisie"
+
+#: popup/ui.js:89 popup/ui.js:93
+msgid "New version"
+msgstr "Nouvelle version"
+
+#: popup/ui.js:93
+msgid "User"
+msgstr "Utilisateur"

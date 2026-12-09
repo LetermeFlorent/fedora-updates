@@ -9,12 +9,18 @@ import {Cancelled, FEDORA, FLATPAK, SOURCE_KEYS, checkFedora, checkFlatpak, inst
 import {UpdatesIndicator} from './indicator.js';
 import {ICON, askReboot} from './popup.js';
 import {Scheduler} from './scheduler.js';
-import {hasNew, installSteps, plural, updateKeys} from './text.js';
+import {hasNew, installSteps, isFedora, updateKeys} from './text.js';
+
+const {gettext: _, ngettext} = Extension.defineTranslationFunctions(import.meta.url);
 
 const FRESH_US = 5 * 60 * GLib.USEC_PER_SEC;
 
 export default class UpdatesExtension extends Extension {
     enable() {
+        if (!isFedora(GLib.get_os_info('ID'), GLib.get_os_info('ID_LIKE')) || !GLib.find_program_in_path('dnf5')) {
+            this._notify(this.metadata.name, _('This extension only works on Fedora with dnf5.'));
+            return;
+        }
         this._settings = this.getSettings();
         this._state = {
             fedora: [], flatpak: [], errors: {},
@@ -46,6 +52,10 @@ export default class UpdatesExtension extends Extension {
     disable() {
         // unlock-dialog: an install or a scheduled auto-update can be running when the screen locks.
         // Staying enabled keeps its process tracked; every widget is hidden while locked.
+        this._source?.destroy();
+        this._source = null;
+        if (!this._state)
+            return;
         this._generation++;
         this._scheduler.destroy();
         this._scheduler = null;
@@ -56,8 +66,6 @@ export default class UpdatesExtension extends Extension {
         this._renderLater = 0;
         this._settings.disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
-        this._source?.destroy();
-        this._source = null;
         this._indicator.destroy();
         this._indicator = null;
         this._settings = null;
@@ -192,9 +200,9 @@ export default class UpdatesExtension extends Extension {
         await this.check({keepFailure: true});
         if (ok && this._state) {
             const reboot = this._state.reboot.required;
-            this._notify('Mises à jour installées', reboot
-                ? 'Redémarrez l\'ordinateur pour terminer.'
-                : 'Pas besoin de redémarrer.', reboot);
+            this._notify(_('Updates installed'), reboot
+                ? _('Restart the computer to finish.')
+                : _('No restart needed.'), reboot);
         }
     }
 
@@ -215,16 +223,16 @@ export default class UpdatesExtension extends Extension {
             return;
         const keys = updateKeys(fedora, flatpak);
         if (this._settings.get_boolean('notify-updates') && hasNew(keys, this._settings.get_strv('notified-updates'))) {
-            this._notify('Mises à jour disponibles',
-                `Fedora : ${plural(fedora.length, 'mise à jour', 'mises à jour')}, ` +
-                `Flatpak : ${plural(flatpak.length, 'mise à jour', 'mises à jour')}.`);
+            const updates = n => ngettext('%d update', '%d updates', n).format(n);
+            this._notify(_('Updates available'),
+                _('Fedora: %s, Flatpak: %s.').format(updates(fedora.length), updates(flatpak.length)));
         }
         this._settings.set_strv('notified-updates', keys);
     }
 
     _notify(title, body, reboot = false) {
         if (!this._source) {
-            this._source = new MessageTray.Source({title: 'Mises à jour', iconName: ICON});
+            this._source = new MessageTray.Source({title: _('Updates'), iconName: ICON});
             this._source.connect('destroy', () => {
                 this._source = null;
             });
@@ -233,7 +241,7 @@ export default class UpdatesExtension extends Extension {
         const notification = new MessageTray.Notification({source: this._source, title, body});
         notification.connect('activated', () => this._indicator?.openPopup());
         if (reboot)
-            notification.addAction('Redémarrer', askReboot);
+            notification.addAction(_('Restart'), askReboot);
         this._source.addNotification(notification);
     }
 }
