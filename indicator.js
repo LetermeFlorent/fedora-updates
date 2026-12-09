@@ -1,0 +1,69 @@
+import Clutter from 'gi://Clutter';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
+
+import {ICON, UpdatesPopup, openSoon} from './popup.js';
+import {badgeText} from './text.js';
+
+export class UpdatesIndicator {
+    constructor(ext) {
+        this._ext = ext;
+        this._popup = new UpdatesPopup(ext);
+        const quickSettings = Main.panel.statusArea.quickSettings;
+
+        this.actor = new QuickSettings.SystemIndicator();
+        this.actor.track_hover = true;
+        this._icon = this.actor._addIndicator();
+        this._icon.icon_name = ICON;
+        this._count = new St.Label({style_class: 'maj-panel-count', y_align: Clutter.ActorAlign.CENTER});
+        this.actor.add_child(this._count);
+        quickSettings.addExternalIndicator(this.actor);
+
+        this._button = this._buildButton();
+        const row = quickSettings._system?._systemItem?.child;
+        const spacer = quickSettings._system?._systemItem?._desktopSpacer;
+        if (row && spacer?.get_parent() === row)
+            row.insert_child_below(this._button, spacer);
+        else if (row)
+            row.add_child(this._button);
+
+        quickSettings.menu.connectObject('open-state-changed', (_m, open) => {
+            if (open && this.actor.hover)
+                this.openPopup();
+        }, this);
+    }
+
+    _buildButton() {
+        const button = new St.Button({style_class: 'icon-button maj-qs-button', can_focus: true, accessible_name: 'Mises à jour'});
+        button.child = new St.Icon({icon_name: ICON});
+        button.connect('clicked', () => this.openPopup());
+        return button;
+    }
+
+    openPopup() {
+        Main.panel.closeQuickSettings();
+        Main.overview.hide();
+        openSoon(this._popup);
+    }
+
+    sync() {
+        const ext = this._ext;
+        const count = ext.count;
+        const busy = count > 0 || Boolean(ext.state.install);
+        this._icon.visible = !Main.sessionMode.isLocked;
+        this._count.text = badgeText(count);
+        this._count.visible = this._icon.visible && count > 0 && ext.settings.get_boolean('show-update-count');
+        this._button[busy ? 'add_style_class_name' : 'remove_style_class_name']('maj-qs-busy');
+        this._button.visible = !Main.sessionMode.isLocked;
+        this._popup.sync();
+    }
+
+    destroy() {
+        Main.panel.statusArea.quickSettings.menu.disconnectObject(this);
+        this._popup.destroy();
+        this._button.destroy();
+        this.actor.destroy();
+    }
+}

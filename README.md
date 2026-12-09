@@ -1,14 +1,14 @@
 # Mises à jour
 
-Une extension GNOME Shell qui cherche les mises à jour Fedora (`dnf5`) et Flatpak, et les installe sans ouvrir de fenêtre : tout se passe dans le menu des réglages rapides, en haut à droite.
+Une extension GNOME Shell qui cherche les mises à jour Fedora (`dnf5`) et Flatpak, et les installe depuis une fenêtre popup du bureau, sans application à part.
 
-- Une petite icône apparaît dans la barre quand des mises à jour attendent, avec leur nombre. Un clic dessus ouvre directement le menu des mises à jour.
-- Le menu montre le nombre de mises à jour, la liste des paquets Fedora et des applications Flatpak avec l'ancienne et la nouvelle version, et signale un nouveau noyau.
+- Une icône dans la barre du haut, avec le nombre de mises à jour, et un bouton rond dans le menu en haut à droite, à côté de Paramètres. Un clic sur l'un ou l'autre ouvre la popup.
+- La popup montre le nombre de mises à jour, la liste des paquets Fedora et des applications Flatpak avec l'ancienne et la nouvelle version, et signale un nouveau noyau.
 - « Tout mettre à jour » installe les paquets Fedora (le mot de passe est demandé par la fenêtre habituelle de GNOME), puis les Flatpak système et utilisateur, avec une barre de progression.
-- Quand un redémarrage est nécessaire, le menu le dit et propose de redémarrer.
-- Les réglages sont dans le même menu : sources à vérifier, notification, nombre affiché, fréquence de vérification.
+- Quand un redémarrage est nécessaire, la popup le dit et propose de redémarrer.
+- Les réglages sont dans la popup (roue dentée) : sources à vérifier, notification, nombre affiché, fréquence de vérification.
 
-L'extension reste active sur l'écran de verrouillage pour qu'une installation en cours aille à son terme ; l'icône y est masquée. Désinstaller l'extension retire l'icône et le menu.
+L'extension reste active sur l'écran de verrouillage pour qu'une installation en cours aille à son terme ; l'icône y est masquée. Désinstaller l'extension retire l'icône, le bouton et la popup.
 
 ## Installation
 

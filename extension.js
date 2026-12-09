@@ -5,7 +5,8 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Cancelled, FEDORA, FLATPAK, SOURCE_KEYS, checkFedora, checkFlatpak, install, rebootHint} from './backend.js';
-import {ICON, UpdatesIndicator} from './menu.js';
+import {UpdatesIndicator} from './indicator.js';
+import {ICON} from './popup.js';
 import {plural, updateKeys, hasNew} from './text.js';
 
 const FIRST_CHECK_S = 180;
@@ -22,7 +23,6 @@ export default class UpdatesExtension extends Extension {
         };
         this._generation = 0;
         this._indicator = new UpdatesIndicator(this);
-        Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator.actor, 2);
 
         this._settings.connectObject(
             'changed::check-interval-hours', () => this._schedule(this._interval()),
@@ -176,7 +176,7 @@ export default class UpdatesExtension extends Extension {
             Main.messageTray.add(this._source);
         }
         const notification = new MessageTray.Notification({source: this._source, title, body});
-        notification.connect('activated', () => this._indicator?.openMenu());
+        notification.connect('activated', () => this._indicator?.openPopup());
         this._source.addNotification(notification);
     }
 }
