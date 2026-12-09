@@ -184,12 +184,16 @@
 }
 
 .maj-segment:hover {
-  background-color: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
 }
 
 .maj-segment:checked {
-  background-color: -st-accent-color;
   color: -st-accent-fg-color;
+}
+
+.maj-segment-thumb {
+  border-radius: 999px;
+  background-color: -st-accent-color;
 }
 
 .maj-icon-button StIcon {
@@ -270,4 +274,23 @@
 
 .maj-indicator .system-status-icon {
   margin-right: 0;
+}
+
+.maj-section-install {
+  font-size: 0.8em;
+  font-weight: bold;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: -st-accent-color;
+  color: -st-accent-fg-color;
+  transition-duration: 150ms;
+}
+
+.maj-section-install:hover,
+.maj-section-install:focus {
+  box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.14);
+}
+
+.maj-segment-row {
+  spacing: 2px;
 }

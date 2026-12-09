@@ -8,10 +8,9 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {FEDORA, FLATPAK} from './backend.js';
-import {badgeText, plural, versionText} from './text.js';
+import {badgeText, isKernel, plural, versionText} from './text.js';
 
 export const ICON = 'software-update-available-symbolic';
-const KERNEL = /^kernel(-|$)/;
 const GEAR = 'emblem-system-symbolic';
 const MAX_ROWS = 80;
 const INTERVALS = [1, 6, 12, 24];
@@ -31,12 +30,24 @@ function reveal(actor, delay = 0) {
     actor.ease({opacity: 255, translation_y: 0, delay, duration: 260, mode: EASE});
 }
 
-function swap(from, to) {
+function resize(actor, change) {
+    const from = actor.height;
+    actor.remove_transition('height');
+    actor.height = -1;
+    change();
+    const [, to] = actor.get_preferred_height(actor.width);
+    actor.height = from;
+    actor.ease({height: to, duration: 220, mode: EASE, onStopped: () => actor.set_height(-1)});
+}
+
+function swap(from, to, container) {
     from.remove_all_transitions();
     from.ease({opacity: 0, duration: 120, mode: EASE, onComplete: () => {
-        from.hide();
-        from.opacity = 255;
-        to.show();
+        resize(container, () => {
+            from.hide();
+            from.opacity = 255;
+            to.show();
+        });
         reveal(to);
     }});
 }
@@ -69,22 +80,26 @@ function updateRow(iconName, title, subtitle, tag) {
 }
 
 const rpmRow = p => updateRow(
-    KERNEL.test(p.name) ? 'computer-symbolic' : 'package-x-generic-symbolic', p.name, versionText(p.old, p.version), null);
+    isKernel(p.name) ? 'computer-symbolic' : 'package-x-generic-symbolic', p.name, versionText(p.old, p.version), null);
 
 const flatpakRow = a => updateRow(
     'application-x-addon-symbolic',
     a.name, `${versionText(a.old, a.version)} · ${a.id}`, a.installation === 'user' ? 'Utilisateur' : null);
 
 class Section {
-    constructor(title, iconName, rowFor, onExpand) {
+    constructor(title, iconName, rowFor, onExpand, container, onInstall) {
         this.actor = vbox('maj-section');
         this._onExpand = onExpand;
+        this._container = container;
         const head = new St.BoxLayout({style_class: 'maj-section-head-box', x_expand: true});
         head.add_child(icon(iconName, 'maj-section-icon'));
         this._title = label(title, 'maj-section-title', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         head.add_child(this._title);
         this._count = chip('');
         head.add_child(this._count);
+        this._install = new St.Button({style_class: 'maj-section-install', label: 'Mettre à jour', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        this._install.connect('clicked', () => onInstall());
+        head.add_child(this._install);
         this._arrow = icon('pan-end-symbolic', 'maj-section-arrow');
         this._arrow.set_pivot_point(0.5, 0.5);
         head.add_child(this._arrow);
@@ -101,8 +116,9 @@ class Section {
         this._error = null;
     }
 
-    sync(items, error) {
+    sync(items, error, busy) {
         this.actor.visible = items.length > 0 || Boolean(error);
+        this._install.visible = items.length > 0 && !error && !busy;
         if (items === this._items && error === this._error)
             return;
         this._items = items;
@@ -119,6 +135,15 @@ class Section {
             this._rows.add_child(updateRow('view-more-symbolic', `Et ${plural(items.length - MAX_ROWS, 'autre', 'autres')}`, '', null));
     }
 
+    fold() {
+        if (!this._card.visible)
+            return;
+        this._head.remove_style_pseudo_class('checked');
+        this._arrow.remove_all_transitions();
+        this._arrow.ease({rotation_angle_z: 0, duration: 200, mode: EASE});
+        this._card.hide();
+    }
+
     expand(open, animate = true) {
         this._head[open ? 'add_style_pseudo_class' : 'remove_style_pseudo_class']('checked');
         this._arrow.remove_all_transitions();
@@ -127,9 +152,15 @@ class Section {
             this._arrow.ease({rotation_angle_z: angle, duration: 200, mode: EASE});
         else
             this._arrow.rotation_angle_z = angle;
-        this._card.visible = open;
-        if (open)
-            this._onExpand?.(this);
+        const apply = () => {
+            this._card.visible = open;
+            if (open)
+                this._onExpand?.(this);
+        };
+        if (animate && this._container)
+            resize(this._container, apply);
+        else
+            apply();
         if (open && animate) {
             reveal(this._card);
             this._rows.get_children().slice(0, 12).forEach((row, i) => reveal(row, 40 + i * 25));
@@ -142,14 +173,15 @@ export class UpdatesPopup {
         this._ext = ext;
         this._dialog = new ModalDialog.ModalDialog({styleClass: 'maj-dialog', destroyOnClose: false});
         const content = this._dialog.contentLayout;
+        content.clip_to_allocation = true;
         content.add_child(this._buildHero());
         content.add_child(this._buildReboot());
 
-        const only = open => Object.values(this._sections).forEach(s => s !== open && s.expand(false));
+        const only = open => Object.values(this._sections).forEach(s => s !== open && s.fold());
         this._sections = {
-            kernel: new Section('Noyau Linux', 'computer-symbolic', rpmRow, only),
-            [FEDORA]: new Section('Système Fedora', 'system-software-install-symbolic', rpmRow, only),
-            [FLATPAK]: new Section('Applications Flatpak', 'application-x-addon-symbolic', flatpakRow, only),
+            kernel: new Section('Noyau Linux', 'computer-symbolic', rpmRow, only, content, () => ext.install('kernel')),
+            [FEDORA]: new Section('Système Fedora', 'system-software-install-symbolic', rpmRow, only, content, () => ext.install(FEDORA)),
+            [FLATPAK]: new Section('Applications Flatpak', 'application-x-addon-symbolic', flatpakRow, only, content, () => ext.install(FLATPAK)),
         };
         this._scroll = vbox('maj-lists');
         Object.values(this._sections).forEach(s => this._scroll.add_child(s.actor));
@@ -223,21 +255,43 @@ export class UpdatesPopup {
         }
         const intervals = new St.BoxLayout({style_class: 'maj-setting'});
         intervals.add_child(label('Vérifier toutes les', null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
-        const segments = new St.BoxLayout({style_class: 'maj-segments'});
+        const segments = new St.BoxLayout({style_class: 'maj-segment-row'});
+        const thumb = new St.Widget({style_class: 'maj-segment-thumb'});
+        const track = new St.Widget({style_class: 'maj-segments', layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
+        track.add_child(thumb);
+        track.add_child(segments);
         const buttons = INTERVALS.map(hours => {
             const button = new St.Button({label: `${hours} h`, style_class: 'maj-segment', can_focus: true});
             button.connect('clicked', () => settings.set_int('check-interval-hours', hours));
             segments.add_child(button);
             return [hours, button];
         });
-        const syncInterval = () => {
+        const moveThumb = animate => {
+            const current = settings.get_int('check-interval-hours');
+            const button = buttons.find(([hours]) => hours === current)?.[1];
+            thumb.visible = Boolean(button);
+            if (!button?.has_allocation())
+                return;
+            thumb.y = segments.y;
+            thumb.height = segments.height;
+            const target = {x: segments.x + button.x, width: button.width};
+            if (animate) {
+                thumb.ease({...target, duration: 260, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            } else if (!thumb.get_transition('x')) {
+                thumb.x = target.x;
+                thumb.width = target.width;
+            }
+        };
+        const syncInterval = animate => {
             const current = settings.get_int('check-interval-hours');
             for (const [hours, button] of buttons)
                 button.checked = hours === current;
+            moveThumb(animate);
         };
-        settings.connectObject('changed::check-interval-hours', syncInterval, box);
-        syncInterval();
-        intervals.add_child(segments);
+        settings.connectObject('changed::check-interval-hours', () => syncInterval(true), box);
+        segments.connect('notify::allocation', () => moveThumb(false));
+        syncInterval(false);
+        intervals.add_child(track);
         box.add_child(intervals);
         return box;
     }
@@ -245,9 +299,9 @@ export class UpdatesPopup {
     _toggleSettings() {
         const on = this._gear.checked;
         if (on)
-            swap(this._scroll, this._settingsBox);
+            swap(this._scroll, this._settingsBox, this._dialog.contentLayout);
         else
-            swap(this._settingsBox, this._scroll);
+            swap(this._settingsBox, this._scroll, this._dialog.contentLayout);
         this._gearLook(on, true);
     }
 
@@ -341,8 +395,8 @@ export class UpdatesPopup {
         if (this._splitFrom !== fedora) {
             this._splitFrom = fedora;
             this._splitParts = {
-                kernel: fedora.filter(p => KERNEL.test(p.name)),
-                system: fedora.filter(p => !KERNEL.test(p.name)),
+                kernel: fedora.filter(p => isKernel(p.name)),
+                system: fedora.filter(p => !isKernel(p.name)),
             };
         }
         return this._splitParts;
@@ -397,14 +451,15 @@ export class UpdatesPopup {
         }
 
         this._reboot.visible = reboot.required && !install;
-        this._rebootText.text = reboot.packages.some(p => KERNEL.test(p))
+        this._rebootText.text = reboot.packages.some(p => isKernel(p))
             ? 'Redémarrez pour utiliser le nouveau noyau'
             : 'Redémarrez pour terminer la mise à jour';
 
         const {kernel, system} = this._split(fedora);
-        this._sections.kernel.sync(kernel, null);
-        this._sections[FEDORA].sync(system, errors[FEDORA] ?? null);
-        this._sections[FLATPAK].sync(flatpak, errors[FLATPAK] ?? null);
+        const busy = checking || Boolean(install);
+        this._sections.kernel.sync(kernel, null, busy);
+        this._sections[FEDORA].sync(system, errors[FEDORA] ?? null, busy);
+        this._sections[FLATPAK].sync(flatpak, errors[FLATPAK] ?? null, busy);
     }
 
     destroy() {

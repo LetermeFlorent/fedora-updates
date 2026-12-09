@@ -127,17 +127,17 @@ function fraction(line) {
 
 /**
  * Installs the given updates, step by step.
- * steps: {fedora: bool, system: bool, user: bool}
+ * steps: {dnf: dnf5 arguments or null, dnfLabel, system: bool, user: bool}
  * report: {line(text), step(label, index, count), progress(fraction)}
  */
 export async function install(steps, report) {
     const lang = GLib.getenv('LANG') || 'C.UTF-8';
     const plan = [];
-    if (steps.fedora) {
-        plan.push({label: 'Paquets système Fedora', argv: ['pkexec', '/usr/bin/systemd-run', '--quiet', '--wait', '--pipe',
+    if (steps.dnf) {
+        plan.push({label: steps.dnfLabel, argv: ['pkexec', '/usr/bin/systemd-run', '--quiet', '--wait', '--pipe',
             '--collect', `--setenv=LANG=${lang}`, `--unit=${FEDORA_UNIT}`,
             '/usr/bin/systemd-inhibit', '--what=shutdown:sleep', '--who=Mises à jour',
-            '--why=Installation des mises à jour Fedora', '/usr/bin/dnf5', 'upgrade', '-y'], pkexec: true, auth: true});
+            '--why=Installation des mises à jour Fedora', '/usr/bin/dnf5', ...steps.dnf], pkexec: true, auth: true});
     }
     if (steps.system)
         plan.push({label: 'Applications Flatpak (système)', argv: ['flatpak', 'update', '-y', '--noninteractive', '--system'], auth: true});

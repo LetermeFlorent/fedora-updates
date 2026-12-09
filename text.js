@@ -21,14 +21,25 @@ export function hasNew(keys, known) {
     return keys.some(key => !seen.has(key));
 }
 
-export function toggleSubtitle({checking, install, count, errors}) {
-    if (install)
-        return `Installation ${Math.round(install.fraction * 100)} %`;
-    if (checking)
-        return 'Recherche…';
-    if (count)
-        return plural(count, 'disponible', 'disponibles');
-    if (errors)
-        return 'Vérification incomplète';
-    return 'À jour';
+export const isKernel = name => /^kernel(-|$)/.test(name);
+
+export function installSteps({fedora, flatpak}, only = null) {
+    const kernel = fedora.filter(p => isKernel(p.name)).map(p => p.name);
+    const others = fedora.length - kernel.length;
+    let dnf = null;
+    let dnfLabel = 'Paquets système Fedora';
+    if (!only && fedora.length) {
+        dnf = ['upgrade', '-y'];
+    } else if (only === 'kernel' && kernel.length) {
+        dnf = ['upgrade', '-y', ...kernel];
+        dnfLabel = 'Noyau Linux';
+    } else if (only === 'fedora' && others) {
+        dnf = ['--exclude=kernel,kernel-*', 'upgrade', '-y'];
+    }
+    const apps = !only || only === 'flatpak';
+    return {
+        dnf, dnfLabel,
+        system: apps && flatpak.some(a => a.installation === 'system'),
+        user: apps && flatpak.some(a => a.installation === 'user'),
+    };
 }

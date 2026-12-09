@@ -7,7 +7,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {Cancelled, FEDORA, FLATPAK, SOURCE_KEYS, checkFedora, checkFlatpak, install, rebootHint} from './backend.js';
 import {UpdatesIndicator} from './indicator.js';
 import {ICON} from './popup.js';
-import {plural, updateKeys, hasNew} from './text.js';
+import {hasNew, installSteps, plural, updateKeys} from './text.js';
 
 const FIRST_CHECK_S = 180;
 const SECONDS_PER_HOUR = 3600;
@@ -111,22 +111,20 @@ export default class UpdatesExtension extends Extension {
         this._render();
     }
 
-    async install() {
+    async install(only = null) {
         const state = this._state;
         if (!state || state.checking || state.install || !this.count)
+            return;
+        const steps = installSteps(state, only);
+        if (!steps.dnf && !steps.system && !steps.user)
             return;
         const generation = this._generation;
         state.install = {label: '', step: 0, steps: 1, fraction: 0, line: ''};
         state.failure = null;
         this._render();
-        const steps = {
-            fedora: state.fedora.length > 0,
-            system: state.flatpak.some(a => a.installation === 'system'),
-            user: state.flatpak.some(a => a.installation === 'user'),
-        };
         let ok = false;
         let cancelled = false;
-        this._indicator?.installStarted(steps.fedora || steps.system);
+        this._indicator?.installStarted(Boolean(steps.dnf) || steps.system);
         try {
             await install(steps, {
                 line: text => {
@@ -148,8 +146,6 @@ export default class UpdatesExtension extends Extension {
         state.install = null;
         if (ok)
             this._notify('Mises à jour installées', '');
-        else if (state.failure)
-            this._notify('Échec de la mise à jour', state.failure);
         this._render();
         await this.check();
     }
