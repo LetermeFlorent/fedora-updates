@@ -56,6 +56,24 @@ const label = (text, style_class, params = {}) => new St.Label({text, style_clas
 const icon = (icon_name, style_class) => new St.Icon({icon_name, style_class, y_align: Clutter.ActorAlign.CENTER});
 const vbox = (style_class, params = {}) => new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class, ...params});
 
+function switchRow(settings, key, text, hint = null) {
+    const row = new St.Button({style_class: 'maj-setting', can_focus: true, x_expand: true});
+    const inner = new St.BoxLayout({x_expand: true});
+    const texts = vbox(null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+    texts.add_child(label(text, null));
+    if (hint)
+        texts.add_child(label(hint, 'maj-setting-hint'));
+    inner.add_child(texts);
+    const toggle = new PopupMenu.Switch(settings.get_boolean(key));
+    toggle.reactive = false;
+    toggle.y_align = Clutter.ActorAlign.CENTER;
+    inner.add_child(toggle);
+    row.child = inner;
+    row.connect('clicked', () => settings.set_boolean(key, !settings.get_boolean(key)));
+    settings.connectObject(`changed::${key}`, () => (toggle.state = settings.get_boolean(key)), row);
+    return row;
+}
+
 function chip(text, accent = false) {
     return label(text, accent ? 'maj-chip maj-chip-accent' : 'maj-chip', {y_align: Clutter.ActorAlign.CENTER});
 }
@@ -246,18 +264,8 @@ export class UpdatesPopup {
     _buildSettings() {
         const settings = this._ext.settings;
         const box = vbox('maj-card maj-settings');
-        for (const [key, text] of SWITCHES) {
-            const row = new St.Button({style_class: 'maj-setting', can_focus: true, x_expand: true});
-            const inner = new St.BoxLayout({x_expand: true});
-            inner.add_child(label(text, null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
-            const toggle = new PopupMenu.Switch(settings.get_boolean(key));
-            toggle.reactive = false;
-            inner.add_child(toggle);
-            row.child = inner;
-            row.connect('clicked', () => settings.set_boolean(key, !settings.get_boolean(key)));
-            settings.connectObject(`changed::${key}`, () => (toggle.state = settings.get_boolean(key)), row);
-            box.add_child(row);
-        }
+        for (const [key, text] of SWITCHES)
+            box.add_child(switchRow(settings, key, text));
         const intervals = new St.BoxLayout({style_class: 'maj-setting'});
         intervals.add_child(label('Vérifier toutes les', null, {x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
         const segments = new St.BoxLayout({style_class: 'maj-segment-row'});
@@ -298,6 +306,49 @@ export class UpdatesPopup {
         syncInterval(false);
         intervals.add_child(track);
         box.add_child(intervals);
+
+        box.add_child(switchRow(settings, 'auto-update', 'Mise à jour automatique'));
+        const auto = vbox('maj-auto');
+        auto.add_child(label('Aux heures choisies', 'maj-setting-hint maj-auto-hint'));
+        const grid = vbox('maj-hours');
+        for (const start of [0, 12]) {
+            const line = new St.BoxLayout({style_class: 'maj-hours-row'});
+            for (let hour = start; hour < start + 12; hour++) {
+                const button = new St.Button({label: String(hour), style_class: 'maj-hour', can_focus: true, toggle_mode: true, x_expand: true});
+                button.connect('clicked', () => {
+                    const hours = new Set(settings.get_value('auto-update-hours').deepUnpack());
+                    if (button.checked)
+                        hours.add(hour);
+                    else
+                        hours.delete(hour);
+                    settings.set_value('auto-update-hours', new GLib.Variant('ai', [...hours].sort((a, b) => a - b)));
+                });
+                line.add_child(button);
+            }
+            grid.add_child(line);
+        }
+        auto.add_child(grid);
+        auto.add_child(switchRow(settings, 'auto-update-admin', 'Inclure les mises à jour administrateur', 'Le mot de passe sera demandé à l\'heure choisie'));
+        box.add_child(auto);
+        const syncHours = () => {
+            const hours = settings.get_value('auto-update-hours').deepUnpack();
+            grid.get_children().flatMap(l => l.get_children()).forEach((b, hour) => (b.checked = hours.includes(hour)));
+        };
+        const syncAuto = animate => {
+            const on = settings.get_boolean('auto-update');
+            if (on === auto.visible)
+                return;
+            if (!animate || !this.isOpen) {
+                auto.visible = on;
+                return;
+            }
+            resize(this._dialog.contentLayout, () => (auto.visible = on));
+            if (on)
+                reveal(auto);
+        };
+        settings.connectObject('changed::auto-update-hours', syncHours, 'changed::auto-update', () => syncAuto(true), box);
+        syncHours();
+        auto.visible = settings.get_boolean('auto-update');
         return box;
     }
 

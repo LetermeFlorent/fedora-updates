@@ -22,6 +22,18 @@
       <default>6</default>
       <summary>Hours between two background checks</summary>
     </key>
+    <key name="auto-update" type="b">
+      <default>false</default>
+      <summary>Install updates automatically at the chosen hours</summary>
+    </key>
+    <key name="auto-update-hours" type="ai">
+      <default>[3]</default>
+      <summary>Hours of the day when updates are installed automatically</summary>
+    </key>
+    <key name="auto-update-admin" type="b">
+      <default>false</default>
+      <summary>Also install updates that need the administrator password</summary>
+    </key>
     <key name="notified-updates" type="as">
       <default>[]</default>
       <summary>Updates already announced</summary>

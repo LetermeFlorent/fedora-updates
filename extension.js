@@ -33,6 +33,7 @@ export default class UpdatesExtension extends Extension {
         Main.sessionMode.connectObject('updated', () => this._render(), this);
         this._render();
         this._schedule(FIRST_CHECK_S);
+        this._scheduleAuto();
     }
 
     disable() {
@@ -40,6 +41,9 @@ export default class UpdatesExtension extends Extension {
         if (this._timerId)
             GLib.Source.remove(this._timerId);
         this._timerId = 0;
+        if (this._autoId)
+            GLib.Source.remove(this._autoId);
+        this._autoId = 0;
         this._settings.disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
         this._source?.destroy();
@@ -74,6 +78,29 @@ export default class UpdatesExtension extends Extension {
             this.check();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _scheduleAuto() {
+        const now = GLib.DateTime.new_now_local();
+        const wait = SECONDS_PER_HOUR - now.get_minute() * 60 - now.get_second() + 5;
+        this._autoId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, wait, () => {
+            this._autoId = 0;
+            this._autoRun();
+            this._scheduleAuto();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    async _autoRun() {
+        const hour = GLib.DateTime.new_now_local().get_hour();
+        if (!this._settings.get_boolean('auto-update') || !this._settings.get_value('auto-update-hours').deepUnpack().includes(hour))
+            return;
+        await this.check();
+        await this.install(null, {auto: hour});
+    }
+
+    get autoHour() {
+        return this._autoHour ?? null;
     }
 
     _render() {
@@ -111,13 +138,16 @@ export default class UpdatesExtension extends Extension {
         this._render();
     }
 
-    async install(only = null) {
+    async install(only = null, {auto = null} = {}) {
         const state = this._state;
         if (!state || state.checking || state.install || !this.count)
             return;
         const steps = installSteps(state, only);
+        if (auto !== null && !this._settings.get_boolean('auto-update-admin'))
+            Object.assign(steps, {dnf: null, system: false});
         if (!steps.dnf && !steps.system && !steps.user)
             return;
+        this._autoHour = auto;
         const generation = this._generation;
         state.install = {label: '', step: 0, steps: 1, fraction: 0, line: ''};
         state.failure = null;
@@ -140,6 +170,7 @@ export default class UpdatesExtension extends Extension {
             if (generation === this._generation && !cancelled)
                 state.failure = e.message;
         }
+        this._autoHour = null;
         this._indicator?.installEnded(cancelled);
         if (generation !== this._generation)
             return;

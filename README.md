@@ -6,7 +6,7 @@ Une extension GNOME Shell qui cherche les mises à jour Fedora (`dnf5`) et Flatp
 - La popup montre le nombre de mises à jour, la liste des paquets Fedora et des applications Flatpak avec l'ancienne et la nouvelle version, et signale un nouveau noyau.
 - « Tout mettre à jour » installe les paquets Fedora (le mot de passe est demandé par la fenêtre habituelle de GNOME), puis les Flatpak système et utilisateur, avec une barre de progression.
 - Quand un redémarrage est nécessaire, la popup le dit et propose de redémarrer.
-- Les réglages sont dans la popup (roue dentée) : sources à vérifier, notification, nombre affiché, fréquence de vérification.
+- Les réglages sont dans la popup (roue dentée) : sources à vérifier, notification, nombre affiché, fréquence de vérification, mise à jour automatique aux heures choisies (les mises à jour administrateur seulement si la case est cochée ; la fenêtre du mot de passe l’indique alors).
 
 L'extension reste active sur l'écran de verrouillage pour qu'une installation en cours aille à son terme ; l'icône y est masquée. Désinstaller l'extension retire l'icône, le bouton et la popup.
 

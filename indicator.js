@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -50,9 +51,29 @@ export class UpdatesIndicator {
 
     installStarted(needsAuth) {
         this._hidden = false;
-        Main.layoutManager.modalDialogGroup.connectObject('child-added', () => this._hideForAuth(), this);
+        Main.layoutManager.modalDialogGroup.connectObject('child-added', (_g, dialog) => {
+            this._noteAuto(dialog);
+            this._hideForAuth();
+        }, this);
         if (needsAuth)
             this._hideForAuth();
+    }
+
+    _noteAuto(dialog) {
+        const hour = this._ext.autoHour;
+        if (hour === null || dialog === this._popup.actor)
+            return;
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            if (dialog.contentLayout && !dialog.contentLayout.get_first_child()?.has_style_class_name?.('maj-auth-note'))
+                this._addNote(dialog, hour);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _addNote(dialog, hour) {
+        const note = new St.Label({style_class: 'maj-auth-note', text: `Mise à jour automatique de ${hour} h`});
+        note.clutter_text.line_wrap = true;
+        dialog.contentLayout.insert_child_at_index(note, 0);
     }
 
     _hideForAuth() {
