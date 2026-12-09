@@ -40,4 +40,4 @@ gjs -m tests/text.test.js
 gjs -m tests/stream.test.js
 ```
 
-Works with GNOME Shell 51 to 55, Fedora with `dnf5`. License GPL-2.0-or-later.
+Works with GNOME Shell 51 on Fedora with `dnf5`. License GPL-2.0-or-later.
