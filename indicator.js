@@ -115,6 +115,8 @@ export class UpdatesIndicator {
         const count = ext.count;
         const busy = count > 0 || Boolean(ext.state.install);
         const show = busy && !Main.sessionMode.isLocked;
+        if (Main.sessionMode.isLocked && this._popup.isOpen)
+            this._popup.close();
         if (show && !this._icon.visible) {
             this.actor.opacity = 0;
             this._icon.set_pivot_point(0.5, 0.5);

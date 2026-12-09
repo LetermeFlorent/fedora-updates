@@ -44,6 +44,8 @@ export default class UpdatesExtension extends Extension {
     }
 
     disable() {
+        // unlock-dialog: an install or a scheduled auto-update can be running when the screen locks.
+        // Staying enabled keeps its process tracked; every widget is hidden while locked.
         this._generation++;
         this._scheduler.destroy();
         this._scheduler = null;
