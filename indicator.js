@@ -39,7 +39,12 @@ export class UpdatesIndicator {
         const button = new St.Button({style_class: 'icon-button maj-qs-button', can_focus: true, accessible_name: 'Mises à jour'});
         button.child = new St.Icon({icon_name: ICON});
         button.connect('clicked', () => this.openPopup());
-        return button;
+        this._badge = new St.Label({style_class: 'maj-qs-badge', x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, visible: false});
+        this._badge.set_translation(12, -7, 0);
+        const slot = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
+        slot.add_child(button);
+        slot.add_child(this._badge);
+        return slot;
     }
 
     installStarted(needsAuth) {
@@ -89,7 +94,8 @@ export class UpdatesIndicator {
         this._icon.visible = show;
         this._count.text = badgeText(count);
         this._count.visible = this._icon.visible && count > 0 && ext.settings.get_boolean('show-update-count');
-        this._button[busy ? 'add_style_class_name' : 'remove_style_class_name']('maj-qs-busy');
+        this._badge.text = badgeText(count);
+        this._badge.visible = count > 0;
         this._button.visible = !Main.sessionMode.isLocked;
         this._popup.sync();
     }
