@@ -18,7 +18,7 @@ export class UpdatesIndicator {
         const quickSettings = Main.panel.statusArea.quickSettings;
 
         this.actor = new QuickSettings.SystemIndicator();
-        this.actor.track_hover = true;
+        this.actor.reactive = true;
         this.actor.add_style_class_name('maj-indicator');
         this._icon = this.actor._addIndicator();
         this._icon.icon_name = ICON;
@@ -29,10 +29,17 @@ export class UpdatesIndicator {
         this._button = this._buildButton();
         this._placeButton(quickSettings);
 
-        quickSettings.menu.connectObject('open-state-changed', (_m, open) => {
-            if (open && this.actor.hover)
-                this.openPopup();
-        }, this);
+        this.actor.connectObject(
+            'button-press-event', () => this._iconPressed(),
+            'touch-event', (_a, event) => event.type() === Clutter.EventType.TOUCH_BEGIN ? this._iconPressed() : Clutter.EVENT_PROPAGATE,
+            this);
+    }
+
+    _iconPressed() {
+        if (!this._icon.visible)
+            return Clutter.EVENT_PROPAGATE;
+        this.openPopup();
+        return Clutter.EVENT_STOP;
     }
 
     _placeButton(quickSettings) {
@@ -165,7 +172,6 @@ export class UpdatesIndicator {
         this._noteIds?.forEach(id => GLib.Source.remove(id));
         this._noteIds = null;
         Main.layoutManager.modalDialogGroup.disconnectObject(this);
-        Main.panel.statusArea.quickSettings.menu.disconnectObject(this);
         Main.panel.statusArea.quickSettings._indicators.disconnectObject(this);
         this._popup.destroy();
         this._button.destroy();

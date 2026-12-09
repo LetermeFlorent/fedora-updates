@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mises-a-jour\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:43+0100\n"
+"POT-Creation-Date: 2026-12-09 16:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,43 +18,53 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: extension.js:19
+#: extension.js:21
 msgid "This extension only works on Fedora with dnf5."
 msgstr ""
 
-#: extension.js:201
+#: extension.js:204
 msgid "Updates installed"
 msgstr ""
 
-#: extension.js:202
+#: extension.js:205
 msgid "Restart the computer to finish."
 msgstr ""
 
-#: extension.js:203
+#: extension.js:206
 msgid "No restart needed."
 msgstr ""
 
-#: extension.js:224
+#: extension.js:227
 #, javascript-format
 msgid "%d update"
 msgid_plural "%d updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#: extension.js:225
-msgid "Updates available"
-msgstr ""
-
-#: extension.js:226
+#: extension.js:228
 #, javascript-format
 msgid "Fedora: %s, Flatpak: %s."
 msgstr ""
 
-#: extension.js:233 backend.js:150 indicator.js:42
+#: extension.js:230
+#, javascript-format
+msgid "Fedora: %s."
+msgstr ""
+
+#: extension.js:232
+#, javascript-format
+msgid "Flatpak: %s."
+msgstr ""
+
+#: extension.js:233
+msgid "Updates available"
+msgstr ""
+
+#: extension.js:240 backend.js:150 indicator.js:64
 msgid "Updates"
 msgstr ""
 
-#: extension.js:242 popup.js:46
+#: extension.js:249 popup.js:48
 msgid "Restart"
 msgstr ""
 
@@ -72,11 +82,11 @@ msgstr ""
 msgid "An installation is already running"
 msgstr ""
 
-#: backend.js:148 popup.js:30
+#: backend.js:148 popup.js:32
 msgid "Linux kernel"
 msgstr ""
 
-#: backend.js:148 popup/settings.js:78
+#: backend.js:148 popup/settings.js:80
 msgid "Fedora system packages"
 msgstr ""
 
@@ -96,155 +106,155 @@ msgstr ""
 msgid "Authentication cancelled"
 msgstr ""
 
-#: indicator.js:78
+#: indicator.js:100
 #, javascript-format
 msgid "Automatic update at %d:00"
 msgstr ""
 
-#: popup.js:31
+#: popup.js:33
 msgid "Fedora system"
 msgstr ""
 
-#: popup.js:32 popup/settings.js:79
+#: popup.js:34 popup/settings.js:81
 msgid "Flatpak apps"
 msgstr ""
 
-#: popup.js:75
+#: popup.js:77
 msgid "Close"
 msgstr ""
 
-#: popup.js:127
+#: popup.js:129
 #, javascript-format
 msgid "Checked at %s"
 msgstr ""
 
-#: popup.js:127
+#: popup.js:129
 msgid "First check in a few minutes"
 msgstr ""
 
-#: popup.js:134
+#: popup.js:136
 #, javascript-format
 msgid "Installing %d of %d"
 msgstr ""
 
-#: popup.js:134
+#: popup.js:136
 msgid "Installing updates…"
 msgstr ""
 
-#: popup.js:137
+#: popup.js:139
 msgid "Checking for updates…"
 msgstr ""
 
-#: popup.js:138
+#: popup.js:140
 msgid "Fedora and Flathub repositories"
 msgstr ""
 
-#: popup.js:140
+#: popup.js:142
 msgid "Update failed"
 msgstr ""
 
-#: popup.js:141 popup.js:157
+#: popup.js:143 popup.js:159
 msgid "Try again"
 msgstr ""
 
-#: popup.js:146
+#: popup.js:148
 #, javascript-format
 msgid "Kernel %s"
 msgstr ""
 
-#: popup.js:151
+#: popup.js:153
 #, javascript-format
 msgid "%d update available"
 msgid_plural "%d updates available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: popup.js:153
+#: popup.js:155
 msgid "Update all"
 msgstr ""
 
-#: popup.js:155
+#: popup.js:157
 msgid "Check incomplete"
 msgstr ""
 
-#: popup.js:156
+#: popup.js:158
 #, javascript-format
 msgid "%s. Details below."
 msgstr ""
 
-#: popup.js:159
+#: popup.js:161
 msgid "Your system is up to date"
 msgstr ""
 
-#: popup.js:165
+#: popup.js:167
 msgid "Restart to use the new kernel"
 msgstr ""
 
-#: popup.js:166
+#: popup.js:168
 msgid "Restart to finish the update"
 msgstr ""
 
-#: popup/hero.js:29
+#: popup/hero.js:31
 msgid "Check now"
 msgstr ""
 
-#: popup/hero.js:30
+#: popup/hero.js:32
 msgid "Settings"
 msgstr ""
 
-#: popup/hero.js:34
+#: popup/hero.js:36
 msgid "Back"
 msgstr ""
 
-#: popup/section.js:22
+#: popup/section.js:24
 msgid "Update"
 msgstr ""
 
-#: popup/section.js:64
+#: popup/section.js:67
 msgid "error"
 msgstr ""
 
-#: popup/section.js:76
+#: popup/section.js:79
 msgid "Could not check"
 msgstr ""
 
-#: popup/settings.js:13
+#: popup/settings.js:15
 msgid "Check every"
 msgstr ""
 
-#: popup/settings.js:20
+#: popup/settings.js:22
 #, javascript-format
 msgid "%d h"
 msgstr ""
 
-#: popup/settings.js:80
+#: popup/settings.js:82
 msgid "Notify about new updates"
 msgstr ""
 
-#: popup/settings.js:81
+#: popup/settings.js:83
 msgid "Count next to the icon"
 msgstr ""
 
-#: popup/settings.js:87
+#: popup/settings.js:89
 msgid "Automatic updates"
 msgstr ""
 
-#: popup/settings.js:89
+#: popup/settings.js:91
 msgid "At the chosen hours"
 msgstr ""
 
-#: popup/settings.js:92
+#: popup/settings.js:94
 msgid "Include admin updates"
 msgstr ""
 
-#: popup/settings.js:92
+#: popup/settings.js:94
 msgid "The password will be asked at the chosen hour"
 msgstr ""
 
-#: popup/ui.js:89 popup/ui.js:93
+#: popup/ui.js:92 popup/ui.js:96
 msgid "New version"
 msgstr ""
 
-#: popup/ui.js:93
+#: popup/ui.js:96
 msgid "User"
 msgstr ""

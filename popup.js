@@ -179,6 +179,16 @@ export class UpdatesPopup {
             apply();
         if (this.isOpen)
             appearing.forEach(([key], i) => reveal(this._sections[key].actor, 80 * i));
+        this._keepFocus();
+    }
+
+    _keepFocus() {
+        if (!this.isOpen)
+            return;
+        const focus = global.stage.get_key_focus();
+        if (focus && focus !== global.stage && this._dialog.contains(focus))
+            return;
+        this._dialog.buttonLayout.get_first_child()?.grab_key_focus();
     }
 
     openSoon() {

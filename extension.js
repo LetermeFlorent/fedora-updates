@@ -225,8 +225,12 @@ export default class UpdatesExtension extends Extension {
         const keys = updateKeys(fedora, flatpak);
         if (this._settings.get_boolean('notify-updates') && hasNew(keys, this._settings.get_strv('notified-updates'))) {
             const updates = n => ngettext('%d update', '%d updates', n).format(n);
-            this._notify(_('Updates available'),
-                _('Fedora: %s, Flatpak: %s.').format(updates(fedora.length), updates(flatpak.length)));
+            let body = _('Fedora: %s, Flatpak: %s.').format(updates(fedora.length), updates(flatpak.length));
+            if (!flatpak.length)
+                body = _('Fedora: %s.').format(updates(fedora.length));
+            else if (!fedora.length)
+                body = _('Flatpak: %s.').format(updates(flatpak.length));
+            this._notify(_('Updates available'), body);
         }
         this._settings.set_strv('notified-updates', keys);
     }
