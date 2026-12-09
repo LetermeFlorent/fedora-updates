@@ -52,6 +52,7 @@ export default class UpdatesExtension extends Extension {
     disable() {
         // unlock-dialog: an install or a scheduled auto-update can be running when the screen locks.
         // Staying enabled keeps its process tracked; every widget is hidden while locked.
+        this._source?.disconnectObject(this);
         this._source?.destroy();
         this._source = null;
         if (!this._state)
@@ -233,13 +234,13 @@ export default class UpdatesExtension extends Extension {
     _notify(title, body, reboot = false) {
         if (!this._source) {
             this._source = new MessageTray.Source({title: _('Updates'), iconName: ICON});
-            this._source.connect('destroy', () => {
+            this._source.connectObject('destroy', () => {
                 this._source = null;
-            });
+            }, this);
             Main.messageTray.add(this._source);
         }
         const notification = new MessageTray.Notification({source: this._source, title, body});
-        notification.connect('activated', () => this._indicator?.openPopup());
+        notification.connectObject('activated', () => this._indicator?.openPopup(), this);
         if (reboot)
             notification.addAction(_('Restart'), askReboot);
         this._source.addNotification(notification);

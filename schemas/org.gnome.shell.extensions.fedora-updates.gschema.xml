@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.letermeflorent.mises-a-jour" path="/org/letermeflorent/mises-a-jour/">
+  <schema id="org.gnome.shell.extensions.fedora-updates" path="/org/gnome/shell/extensions/fedora-updates/">
     <key name="check-fedora" type="b">
       <default>true</default>
       <summary>Check Fedora system packages</summary>

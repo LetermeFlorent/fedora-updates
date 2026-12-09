@@ -5,7 +5,7 @@
   "shell-version": ["51"],
   "session-modes": ["user", "unlock-dialog"],
   "gettext-domain": "mises-a-jour",
-  "settings-schema": "org.letermeflorent.mises-a-jour",
+  "settings-schema": "org.gnome.shell.extensions.fedora-updates",
   "url": "https://github.com/LetermeFlorent/fedora-updates",
-  "version-name": "4.9"
+  "version-name": "4.10"
 }
