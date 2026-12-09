@@ -22,10 +22,11 @@ export function reveal(actor, delay = 0) {
 
 export function resize(actor, change) {
     const from = actor.height;
+    const width = actor.width;
     actor.remove_transition('height');
     actor.height = -1;
     change();
-    const [, to] = actor.get_preferred_height(actor.width);
+    const [, to] = actor.get_preferred_height(width);
     actor.height = from;
     actor.ease({height: to, duration: 220, mode: EASE, onStopped: () => actor.set_height(-1)});
 }
